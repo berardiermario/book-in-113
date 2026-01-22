@@ -2,8 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
+    use App\Models\Service;
+    use Illuminate\Database\Seeder;
+    use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
 class ServiceSeeder extends Seeder
 {
@@ -15,7 +16,7 @@ class ServiceSeeder extends Seeder
         
     {
         // Vider la table d'abord (pour éviter les doublons)
-        Service::truncate();
+       Service::query()->delete();
 
         // Mariage Premium
         Service::create([
