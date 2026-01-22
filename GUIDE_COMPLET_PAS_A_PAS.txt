@@ -1,0 +1,1005 @@
+================================================================================
+GUIDE COMPLET PAS À PAS - SITE DE RÉSERVATION DJ "BOOK-IN-113"
+Technologies: Laravel + React + Breeze + Blade + Filament + NPM
+================================================================================
+
+📌 BIENVENUE DANS VOTRE GUIDE COMPLET !
+
+Ce fichier va vous guider étape par étape pour créer votre site de réservation
+de prestations DJ. Suivez chaque section dans l'ordre, ne sautez aucune étape.
+
+Temps estimé total: 36-46 heures (1 semaine à temps plein)
+Niveau requis: Débutant/Intermédiaire en développement web
+
+
+================================================================================
+📋 TABLE DES MATIÈRES
+================================================================================
+
+PARTIE 1: PRÉPARATION (Étapes 1-3)
+  1. Vérification des prérequis
+  2. Installation des logiciels nécessaires
+  3. Configuration de l'environnement
+
+PARTIE 2: CRÉATION DU PROJET (Étapes 4-7)
+  4. Création du projet Laravel
+  5. Configuration de la base de données
+  6. Installation de Breeze avec React
+  7. Installation de Filament
+
+PARTIE 3: STRUCTURE DE LA BASE DE DONNÉES (Étapes 8-11)
+  8. Création du modèle Service
+  9. Création du modèle Booking
+  10. Création du modèle Payment
+  11. Exécution des migrations
+
+PARTIE 4: BACKEND LARAVEL (Étapes 12-16)
+  12. Configuration des relations entre modèles
+  13. Création des contrôleurs
+  14. Définition des routes
+  15. Création de données de test
+  16. Test du backend
+
+PARTIE 5: INTERFACE ADMIN FILAMENT (Étapes 17-19)
+  17. Configuration de Filament
+  18. Création des ressources admin
+  19. Personnalisation du panel admin
+
+PARTIE 6: FRONTEND REACT (Étapes 20-26)
+  20. Configuration de Tailwind CSS
+  21. Page d'accueil
+  22. Page des services
+  23. Formulaire de réservation
+  24. Dashboard utilisateur
+  25. Liste des réservations
+  26. Page de profil
+
+PARTIE 7: SYSTÈME DE PAIEMENT (Étapes 27-30)
+  27. Intégration de Stripe
+  28. Page de checkout
+  29. Gestion des paiements
+  30. Confirmation et webhooks
+
+PARTIE 8: EMAILS ET NOTIFICATIONS (Étapes 31-33)
+  31. Configuration SMTP
+  32. Création des emails
+  33. Envoi automatique
+
+PARTIE 9: FINALISATION (Étapes 34-37)
+  34. Tests et débogage
+  35. Optimisation
+  36. Sécurité
+  37. Déploiement
+
+
+================================================================================
+PARTIE 1: PRÉPARATION
+================================================================================
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 1: VÉRIFICATION DES PRÉREQUIS                                      ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+OBJECTIF: Vérifier que votre ordinateur est prêt pour le développement.
+
+ACTION 1.1: Ouvrir PowerShell ou CMD
+─────────────────────────────────────
+1. Appuyez sur Windows + R
+2. Tapez "powershell"
+3. Appuyez sur Entrée
+
+ACTION 1.2: Vérifier PHP
+─────────────────────────────────────
+Tapez dans PowerShell:
+```
+php --version
+```
+
+✓ RÉSULTAT ATTENDU: PHP 8.2.x ou supérieur
+✗ SI ERREUR: PHP n'est pas installé → Passez à l'étape 2
+
+ACTION 1.3: Vérifier Composer
+─────────────────────────────────────
+Tapez:
+```
+composer --version
+```
+
+✓ RÉSULTAT ATTENDU: Composer version 2.x
+✗ SI ERREUR: Composer n'est pas installé → Passez à l'étape 2
+
+ACTION 1.4: Vérifier Node.js
+─────────────────────────────────────
+Tapez:
+```
+node --version
+```
+
+✓ RÉSULTAT ATTENDU: v18.x ou supérieur
+✗ SI ERREUR: Node.js n'est pas installé → Passez à l'étape 2
+
+ACTION 1.5: Vérifier NPM
+─────────────────────────────────────
+Tapez:
+```
+npm --version
+```
+
+✓ RÉSULTAT ATTENDU: 9.x ou supérieur
+✗ SI ERREUR: NPM n'est pas installé → Passez à l'étape 2
+
+ACTION 1.6: Vérifier Git
+─────────────────────────────────────
+Tapez:
+```
+git --version
+```
+
+✓ RÉSULTAT ATTENDU: git version 2.x
+✗ SI ERREUR: Git n'est pas installé → Passez à l'étape 2
+
+📝 CHECKLIST ÉTAPE 1:
+☐ PHP installé et version ≥ 8.2
+☐ Composer installé
+☐ Node.js installé et version ≥ 18
+☐ NPM installé
+☐ Git installé
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 2: INSTALLATION DES LOGICIELS NÉCESSAIRES                          ║
+║ Temps estimé: 30-60 minutes                                              ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Si tout était OK à l'étape 1, PASSEZ À L'ÉTAPE 3.
+
+Sinon, installez les éléments manquants:
+
+ACTION 2.1: Installer PHP (si manquant)
+─────────────────────────────────────
+Option 1 - XAMPP (Recommandé pour débutants):
+1. Téléchargez XAMPP: https://www.apachefriends.org/
+2. Installez XAMPP avec PHP 8.2+
+3. Ajoutez PHP au PATH système:
+   - Ouvrez: Panneau de configuration → Système → Paramètres système avancés
+   - Variables d'environnement → Path → Modifier
+   - Ajouter: C:\xampp\php
+4. Redémarrez PowerShell
+5. Vérifiez: php --version
+
+Option 2 - PHP standalone:
+1. Téléchargez: https://windows.php.net/download/
+2. Extrayez dans C:\php
+3. Ajoutez C:\php au PATH
+4. Copiez php.ini-development vers php.ini
+5. Activez les extensions nécessaires dans php.ini:
+   extension=pdo_mysql
+   extension=mbstring
+   extension=openssl
+   extension=curl
+   extension=fileinfo
+   extension=zip
+
+ACTION 2.2: Installer Composer (si manquant)
+─────────────────────────────────────
+1. Téléchargez: https://getcomposer.org/Composer-Setup.exe
+2. Exécutez l'installateur
+3. Suivez les instructions (il détectera PHP automatiquement)
+4. Redémarrez PowerShell
+5. Vérifiez: composer --version
+
+ACTION 2.3: Installer Node.js et NPM (si manquant)
+─────────────────────────────────────
+1. Téléchargez: https://nodejs.org/ (version LTS)
+2. Exécutez l'installateur
+3. Cochez "Automatically install necessary tools"
+4. Redémarrez PowerShell
+5. Vérifiez: node --version et npm --version
+
+ACTION 2.4: Installer Git (si manquant)
+─────────────────────────────────────
+1. Téléchargez: https://git-scm.com/download/win
+2. Exécutez l'installateur
+3. Utilisez les options par défaut
+4. Redémarrez PowerShell
+5. Vérifiez: git --version
+
+ACTION 2.5: Installer MySQL/MariaDB
+─────────────────────────────────────
+Option 1 - Si vous avez XAMPP:
+- MySQL est déjà inclus, démarrez-le depuis le panneau XAMPP
+
+Option 2 - MySQL standalone:
+1. Téléchargez: https://dev.mysql.com/downloads/installer/
+2. Installez MySQL Server
+3. Notez le mot de passe root que vous définissez
+4. Installez aussi MySQL Workbench (interface graphique)
+
+ACTION 2.6: Installer Visual Studio Code
+─────────────────────────────────────
+1. Téléchargez: https://code.visualstudio.com/
+2. Installez VS Code
+3. Lancez VS Code
+4. Installez les extensions recommandées:
+   - Laravel Extension Pack
+   - ES7+ React/Redux snippets
+   - Tailwind CSS IntelliSense
+   - PHP Intelephense
+   - Prettier
+
+📝 CHECKLIST ÉTAPE 2:
+☐ PHP installé et fonctionnel
+☐ Composer installé et fonctionnel
+☐ Node.js et NPM installés
+☐ Git installé
+☐ MySQL/MariaDB installé et démarré
+☐ Visual Studio Code installé avec extensions
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 3: CONFIGURATION DE L'ENVIRONNEMENT                                ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 3.1: Créer la base de données
+─────────────────────────────────────
+Option 1 - Avec phpMyAdmin (si XAMPP):
+1. Ouvrez votre navigateur
+2. Allez sur: http://localhost/phpmyadmin
+3. Cliquez sur "Nouvelle base de données"
+4. Nom: book_in_113
+5. Interclassement: utf8mb4_unicode_ci
+6. Cliquez sur "Créer"
+
+Option 2 - Avec MySQL Workbench:
+1. Ouvrez MySQL Workbench
+2. Connectez-vous au serveur local
+3. Exécutez cette commande:
+   CREATE DATABASE book_in_113 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+Option 3 - En ligne de commande:
+1. Ouvrez PowerShell
+2. Tapez: mysql -u root -p
+3. Entrez votre mot de passe MySQL
+4. Tapez: CREATE DATABASE book_in_113;
+5. Tapez: exit
+
+ACTION 3.2: Configurer Git (première fois seulement)
+─────────────────────────────────────
+Dans PowerShell, tapez:
+```
+git config --global user.name "Votre Nom"
+git config --global user.email "votre.email@example.com"
+```
+
+📝 CHECKLIST ÉTAPE 3:
+☐ Base de données "book_in_113" créée
+☐ Git configuré avec nom et email
+
+
+================================================================================
+PARTIE 2: CRÉATION DU PROJET
+================================================================================
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 4: CRÉATION DU PROJET LARAVEL                                      ║
+║ Temps estimé: 5-10 minutes                                               ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 4.1: Naviguer vers le dossier du projet
+─────────────────────────────────────
+Dans PowerShell:
+```
+cd C:\Users\CDA12\Desktop
+```
+
+ACTION 4.2: Créer le projet Laravel
+─────────────────────────────────────
+Tapez:
+```
+composer create-project laravel/laravel book-in-113
+```
+
+⏳ ATTENDEZ: Cela prend 2-5 minutes.
+Vous verrez plein de lignes défiler, c'est normal.
+
+✓ SUCCÈS: Vous verrez "Application ready!"
+
+ACTION 4.3: Entrer dans le dossier du projet
+─────────────────────────────────────
+```
+cd book-in-113
+```
+
+ACTION 4.4: Ouvrir le projet dans VS Code
+─────────────────────────────────────
+```
+code .
+```
+
+VS Code s'ouvre avec votre projet !
+
+ACTION 4.5: Vérifier la structure
+─────────────────────────────────────
+Dans VS Code, vous devriez voir:
+├── app/
+├── bootstrap/
+├── config/
+├── database/
+├── public/
+├── resources/
+├── routes/
+├── storage/
+├── tests/
+├── .env
+├── composer.json
+└── package.json
+
+📝 CHECKLIST ÉTAPE 4:
+☐ Projet Laravel créé
+☐ VS Code ouvert avec le projet
+☐ Structure de fichiers visible
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 5: CONFIGURATION DE LA BASE DE DONNÉES                             ║
+║ Temps estimé: 5 minutes                                                  ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 5.1: Ouvrir le fichier .env
+─────────────────────────────────────
+Dans VS Code:
+1. Cliquez sur le fichier ".env" dans la barre latérale
+2. Si vous ne le voyez pas, utilisez Ctrl+P et tapez ".env"
+
+ACTION 5.2: Modifier les paramètres de base de données
+─────────────────────────────────────
+Trouvez ces lignes et modifiez-les:
+
+AVANT:
+```
+DB_CONNECTION=sqlite
+# DB_HOST=127.0.0.1
+# DB_PORT=3306
+# DB_DATABASE=laravel
+# DB_USERNAME=root
+# DB_PASSWORD=
+```
+
+APRÈS:
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=book_in_113
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+⚠️ IMPORTANT: 
+- Si vous avez défini un mot de passe MySQL, mettez-le après DB_PASSWORD=
+- Exemple: DB_PASSWORD=monmotdepasse
+
+ACTION 5.3: Modifier le nom de l'application
+─────────────────────────────────────
+Trouvez cette ligne au début du fichier:
+```
+APP_NAME=Laravel
+```
+
+Remplacez par:
+```
+APP_NAME="Book-in-113"
+```
+
+ACTION 5.4: Sauvegarder le fichier .env
+─────────────────────────────────────
+Appuyez sur Ctrl+S
+
+ACTION 5.5: Tester la connexion à la base de données
+─────────────────────────────────────
+Dans le terminal intégré de VS Code (Terminal → New Terminal):
+```
+php artisan migrate
+```
+
+✓ SUCCÈS: Vous verrez "Migration table created successfully"
+✗ ERREUR: Vérifiez vos paramètres DB_ dans .env
+
+📝 CHECKLIST ÉTAPE 5:
+☐ Fichier .env configuré
+☐ Connexion à la base de données testée
+☐ Tables de migration créées
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 6: INSTALLATION DE BREEZE AVEC REACT                               ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 6.1: Installer Laravel Breeze
+─────────────────────────────────────
+Dans le terminal VS Code:
+```
+composer require laravel/breeze --dev
+```
+
+⏳ ATTENDEZ: 1-2 minutes
+
+ACTION 6.2: Installer Breeze avec React et Inertia
+─────────────────────────────────────
+```
+php artisan breeze:install react
+```
+
+Vous verrez des questions:
+- "Which testing framework do you prefer?" → Appuyez sur Entrée (PHPUnit)
+
+⏳ ATTENDEZ: 2-3 minutes
+Breeze va installer React, Inertia, Tailwind CSS automatiquement.
+
+ACTION 6.3: Installer les dépendances NPM
+─────────────────────────────────────
+```
+npm install
+```
+
+⏳ ATTENDEZ: 3-5 minutes (téléchargement de Node modules)
+
+ACTION 6.4: Migrer les tables d'authentification
+─────────────────────────────────────
+```
+php artisan migrate
+```
+
+✓ SUCCÈS: Tables users, password_resets créées
+
+ACTION 6.5: Compiler les assets
+─────────────────────────────────────
+```
+npm run dev
+```
+
+⏳ Le serveur de développement Vite démarre
+✓ Vous verrez: "VITE ready in XXXms"
+
+⚠️ IMPORTANT: GARDEZ CE TERMINAL OUVERT
+Ne fermez pas cette fenêtre, Vite doit rester actif.
+
+ACTION 6.6: Ouvrir un nouveau terminal
+─────────────────────────────────────
+Dans VS Code: Terminal → New Terminal (ou cliquez sur le + à côté de l'onglet terminal)
+
+ACTION 6.7: Démarrer le serveur Laravel
+─────────────────────────────────────
+Dans le NOUVEAU terminal:
+```
+php artisan serve
+```
+
+✓ SUCCÈS: "Server running on [http://127.0.0.1:8000]"
+
+ACTION 6.8: Tester dans le navigateur
+─────────────────────────────────────
+1. Ouvrez votre navigateur
+2. Allez sur: http://localhost:8000
+3. Vous devriez voir la page d'accueil Laravel avec boutons Login/Register
+
+✓ TEST: Cliquez sur "Register" → créez un compte de test
+- Name: Test User
+- Email: test@test.com
+- Password: password
+- Confirm Password: password
+
+✓ SUCCÈS: Vous êtes redirigé vers le Dashboard
+
+📝 CHECKLIST ÉTAPE 6:
+☐ Breeze installé avec React
+☐ NPM packages installés
+☐ npm run dev actif (ne fermez pas ce terminal)
+☐ php artisan serve actif (dans un 2e terminal)
+☐ Site accessible sur http://localhost:8000
+☐ Compte test créé et connexion réussie
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 7: INSTALLATION DE FILAMENT                                        ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 7.1: Installer Filament
+─────────────────────────────────────
+Dans un terminal (vous pouvez stopper php artisan serve avec Ctrl+C):
+```
+composer require filament/filament:"^3.0"
+```
+
+⏳ ATTENDEZ: 2-3 minutes
+
+ACTION 7.2: Installer le panel d'administration
+─────────────────────────────────────
+```
+php artisan filament:install --panels
+```
+
+Questions posées:
+- "What is the ID of your panel?" → Appuyez sur Entrée (admin)
+- "Would you like to create a user now?" → Tapez "yes" et Entrée
+
+ACTION 7.3: Créer un utilisateur admin
+─────────────────────────────────────
+Remplissez:
+- Name: Admin
+- Email address: admin@bookin113.com
+- Password: adminpassword (⚠️ NOTEZ-LE!)
+- Password confirmation: adminpassword
+
+✓ SUCCÈS: "Success! admin@bookin113.com may now log in"
+
+ACTION 7.4: Redémarrer le serveur
+─────────────────────────────────────
+```
+php artisan serve
+```
+
+ACTION 7.5: Tester le panel admin
+─────────────────────────────────────
+1. Ouvrez: http://localhost:8000/admin
+2. Connectez-vous avec:
+   - Email: admin@bookin113.com
+   - Password: adminpassword
+
+✓ SUCCÈS: Vous voyez le dashboard Filament !
+
+📝 CHECKLIST ÉTAPE 7:
+☐ Filament installé
+☐ Panel admin créé
+☐ Utilisateur admin créé
+☐ Accès au panel admin fonctionnel
+
+
+================================================================================
+PARTIE 3: STRUCTURE DE LA BASE DE DONNÉES
+================================================================================
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 8: CRÉATION DU MODÈLE SERVICE                                      ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Le modèle Service représente les différentes prestations DJ proposées
+(mariage, anniversaire, soirée d'entreprise, etc.)
+
+ACTION 8.1: Créer le modèle avec migration
+─────────────────────────────────────
+```
+php artisan make:model Service -m
+```
+
+✓ Deux fichiers sont créés:
+- app/Models/Service.php
+- database/migrations/xxxx_create_services_table.php
+
+ACTION 8.2: Éditer la migration
+─────────────────────────────────────
+1. Dans VS Code, ouvrez: database/migrations/
+2. Trouvez le fichier qui se termine par "_create_services_table.php"
+3. Cliquez dessus
+
+ACTION 8.3: Remplacer le contenu de la fonction up()
+─────────────────────────────────────
+Trouvez la fonction up() et remplacez tout son contenu par:
+
+```php
+public function up(): void
+{
+    Schema::create('services', function (Blueprint $table) {
+        $table->id();
+        $table->string('name');                    // Nom de la prestation
+        $table->text('description');               // Description
+        $table->decimal('price', 10, 2);          // Prix en euros
+        $table->integer('duration_hours');         // Durée en heures
+        $table->json('features')->nullable();      // Liste des équipements inclus
+        $table->string('image')->nullable();       // URL de l'image
+        $table->boolean('is_active')->default(true); // Actif/Inactif
+        $table->timestamps();                      // created_at, updated_at
+    });
+}
+```
+
+⚠️ IMPORTANT: Gardez bien les { } au début et à la fin !
+
+ACTION 8.4: Sauvegarder
+─────────────────────────────────────
+Ctrl+S
+
+ACTION 8.5: Éditer le modèle Service
+─────────────────────────────────────
+1. Ouvrez: app/Models/Service.php
+2. Remplacez TOUT le contenu par:
+
+```php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Service extends Model
+{
+    protected $fillable = [
+        'name',
+        'description',
+        'price',
+        'duration_hours',
+        'features',
+        'image',
+        'is_active'
+    ];
+
+    protected $casts = [
+        'features' => 'array',
+        'is_active' => 'boolean',
+        'price' => 'decimal:2'
+    ];
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+}
+```
+
+ACTION 8.6: Sauvegarder
+─────────────────────────────────────
+Ctrl+S
+
+📝 CHECKLIST ÉTAPE 8:
+☐ Modèle Service créé
+☐ Migration services créée et configurée
+☐ Modèle Service configuré avec fillable et casts
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 9: CRÉATION DU MODÈLE BOOKING                                      ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Le modèle Booking représente les réservations des clients.
+
+ACTION 9.1: Créer le modèle avec migration
+─────────────────────────────────────
+```
+php artisan make:model Booking -m
+```
+
+ACTION 9.2: Éditer la migration
+─────────────────────────────────────
+1. Ouvrez: database/migrations/xxxx_create_bookings_table.php
+2. Remplacez la fonction up() par:
+
+```php
+public function up(): void
+{
+    Schema::create('bookings', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('user_id')->constrained()->onDelete('cascade');
+        $table->foreignId('service_id')->constrained()->onDelete('cascade');
+        $table->date('event_date');                // Date de l'événement
+        $table->time('start_time');                // Heure de début
+        $table->time('end_time');                  // Heure de fin
+        $table->string('event_type');              // Type: mariage, anniversaire, etc.
+        $table->string('venue_name');              // Nom du lieu
+        $table->text('venue_address');             // Adresse complète
+        $table->integer('expected_guests');        // Nombre d'invités
+        $table->text('special_requests')->nullable(); // Demandes spéciales
+        $table->decimal('total_price', 10, 2);     // Prix total
+        $table->enum('status', ['pending', 'confirmed', 'cancelled', 'completed'])
+              ->default('pending');
+        $table->timestamps();
+    });
+}
+```
+
+ACTION 9.3: Sauvegarder (Ctrl+S)
+
+ACTION 9.4: Éditer le modèle Booking
+─────────────────────────────────────
+1. Ouvrez: app/Models/Booking.php
+2. Remplacez TOUT par:
+
+```php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Booking extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'service_id',
+        'event_date',
+        'start_time',
+        'end_time',
+        'event_type',
+        'venue_name',
+        'venue_address',
+        'expected_guests',
+        'special_requests',
+        'total_price',
+        'status'
+    ];
+
+    protected $casts = [
+        'event_date' => 'date',
+        'total_price' => 'decimal:2'
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class);
+    }
+}
+```
+
+ACTION 9.5: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 9:
+☐ Modèle Booking créé
+☐ Migration bookings créée et configurée
+☐ Modèle Booking configuré
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 10: CRÉATION DU MODÈLE PAYMENT                                     ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Le modèle Payment représente les paiements liés aux réservations.
+
+ACTION 10.1: Créer le modèle avec migration
+─────────────────────────────────────
+```
+php artisan make:model Payment -m
+```
+
+ACTION 10.2: Éditer la migration
+─────────────────────────────────────
+Ouvrez: database/migrations/xxxx_create_payments_table.php
+Remplacez la fonction up() par:
+
+```php
+public function up(): void
+{
+    Schema::create('payments', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('booking_id')->constrained()->onDelete('cascade');
+        $table->decimal('amount', 10, 2);          // Montant payé
+        $table->enum('status', ['pending', 'completed', 'failed', 'refunded'])
+              ->default('pending');
+        $table->string('payment_method');          // Carte, PayPal, etc.
+        $table->string('transaction_id')->nullable(); // ID de transaction
+        $table->timestamp('paid_at')->nullable();  // Date du paiement
+        $table->timestamps();
+    });
+}
+```
+
+ACTION 10.3: Sauvegarder (Ctrl+S)
+
+ACTION 10.4: Éditer le modèle Payment
+─────────────────────────────────────
+Ouvrez: app/Models/Payment.php
+Remplacez TOUT par:
+
+```php
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Payment extends Model
+{
+    protected $fillable = [
+        'booking_id',
+        'amount',
+        'status',
+        'payment_method',
+        'transaction_id',
+        'paid_at'
+    ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
+        'paid_at' => 'datetime'
+    ];
+
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
+    }
+}
+```
+
+ACTION 10.5: Sauvegarder (Ctrl+S)
+
+ACTION 10.6: Mettre à jour le modèle User
+─────────────────────────────────────
+Ouvrez: app/Models/User.php
+Ajoutez cette fonction AVANT la dernière accolade } :
+
+```php
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
+```
+
+ACTION 10.7: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 10:
+☐ Modèle Payment créé
+☐ Migration payments créée
+☐ Modèle User mis à jour avec relation bookings
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 11: EXÉCUTION DES MIGRATIONS                                       ║
+║ Temps estimé: 2 minutes                                                  ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Maintenant que tous les modèles sont créés, créons les tables !
+
+ACTION 11.1: Exécuter les migrations
+─────────────────────────────────────
+Dans le terminal:
+```
+php artisan migrate
+```
+
+✓ SUCCÈS: Vous verrez:
+- Creating migration table ... DONE
+- Running migrations ... DONE
+- xxxx_create_services_table ... DONE
+- xxxx_create_bookings_table ... DONE
+- xxxx_create_payments_table ... DONE
+
+ACTION 11.2: Vérifier dans la base de données
+─────────────────────────────────────
+Option 1 - phpMyAdmin:
+1. Allez sur http://localhost/phpmyadmin
+2. Cliquez sur "book_in_113" à gauche
+3. Vous devriez voir les tables:
+   - users
+   - services
+   - bookings
+   - payments
+   - migrations
+   - etc.
+
+Option 2 - MySQL Workbench:
+1. Ouvrez MySQL Workbench
+2. Connectez-vous
+3. Regardez les tables de book_in_113
+
+📝 CHECKLIST ÉTAPE 11:
+☐ Migrations exécutées sans erreur
+☐ Tables créées dans la base de données
+
+
+================================================================================
+✅ CHECKPOINT 1 - FONDATIONS CRÉÉES
+================================================================================
+
+BRAVO ! Vous avez terminé la PARTIE 3 !
+
+CE QUE VOUS AVEZ ACCOMPLI:
+✓ Projet Laravel créé
+✓ Base de données configurée
+✓ Authentification avec Breeze + React installée
+✓ Panel admin Filament installé
+✓ 3 modèles créés (Service, Booking, Payment)
+✓ Structure de base de données complète
+
+PROCHAINE ÉTAPE: Création des contrôleurs et des routes (PARTIE 4)
+
+Temps passé jusqu'ici: ~2 heures
+Temps restant estimé: ~34 heures
+
+
+⏸️ VOUS POUVEZ FAIRE UNE PAUSE ICI
+
+Pour arrêter proprement:
+1. Dans le terminal avec "npm run dev" → Ctrl+C
+2. Dans le terminal avec "php artisan serve" → Ctrl+C
+3. Fermez VS Code
+
+Pour reprendre plus tard:
+1. Ouvrez VS Code dans le dossier book-in-113
+2. Ouvrez 2 terminaux
+3. Terminal 1: npm run dev
+4. Terminal 2: php artisan serve
+
+
+================================================================================
+PARTIE 4: BACKEND LARAVEL
+================================================================================
+
+[SUITE DU GUIDE DANS LE PROCHAIN FICHIER...]
+
+Pour la suite complète avec les 26 étapes restantes, consultez la documentation
+complète ou demandez-moi de continuer le guide !
+
+ÉTAPES À VENIR:
+- Création des contrôleurs (Service, Booking, Payment)
+- Configuration des routes
+- Création de données de test
+- Ressources Filament pour l'admin
+- Pages React (Home, Services, Booking)
+- Intégration Stripe
+- Emails automatiques
+- Tests et déploiement
+
+
+================================================================================
+📞 AIDE ET SUPPORT
+================================================================================
+
+Si vous rencontrez un problème:
+
+1. Vérifiez que vous avez bien suivi toutes les étapes dans l'ordre
+2. Vérifiez les messages d'erreur dans le terminal
+3. Assurez-vous que npm run dev ET php artisan serve sont actifs
+4. Consultez les logs Laravel: storage/logs/laravel.log
+
+Erreurs courantes:
+
+ERREUR: "Access denied for user 'root'@'localhost'"
+→ Vérifiez DB_PASSWORD dans .env
+
+ERREUR: "SQLSTATE[HY000] [2002] No connection"
+→ MySQL n'est pas démarré. Démarrez XAMPP ou MySQL
+
+ERREUR: "npm: command not found"
+→ Node.js pas installé ou pas dans le PATH
+
+ERREUR: "Class 'Service' not found"
+→ Exécutez: composer dump-autoload
+
+
+================================================================================
+📚 RESSOURCES UTILES
+================================================================================
+
+Documentation officielle:
+- Laravel: https://laravel.com/docs
+- React: https://react.dev
+- Inertia: https://inertiajs.com
+- Filament: https://filamentphp.com/docs
+- Tailwind: https://tailwindcss.com/docs
+
+Tutoriels vidéo:
+- Laracasts: https://laracasts.com
+- YouTube: "Laravel Breeze React Tutorial"
+
+
+Fin du guide partie 1/3
+Continuez avec confiance ! 🚀

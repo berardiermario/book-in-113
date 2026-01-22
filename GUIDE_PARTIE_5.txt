@@ -1,0 +1,1666 @@
+================================================================================
+GUIDE PARTIE 5 - FRONTEND REACT
+Étapes 17 à 23
+================================================================================
+
+📌 CONTINUATION DU GUIDE BOOK-IN-113
+
+Vous avez terminé la PARTIE 4 ! Maintenant nous allons créer l'interface utilisateur
+avec React, Inertia.js et Tailwind CSS.
+
+OBJECTIF DE CETTE PARTIE:
+- Configurer Tailwind CSS
+- Créer la page d'accueil
+- Créer la page des services
+- Créer le formulaire de réservation
+- Créer le dashboard utilisateur
+
+
+================================================================================
+PARTIE 5: FRONTEND REACT
+================================================================================
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 17: CONFIGURATION AVANCÉE DE TAILWIND CSS                          ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Tailwind CSS est déjà installé par Breeze, mais nous allons le personnaliser
+pour notre projet DJ.
+
+ACTION 17.1: Ouvrir la configuration Tailwind
+─────────────────────────────────────
+1. Dans VS Code, ouvrez: tailwind.config.js
+2. Vous devriez voir une configuration de base
+
+ACTION 17.2: Personnaliser les couleurs
+─────────────────────────────────────
+Remplacez TOUT le contenu par:
+
+```javascript
+import defaultTheme from 'tailwindcss/defaultTheme';
+import forms from '@tailwindcss/forms';
+
+/** @type {import('tailwindcss').Config} */
+export default {
+    content: [
+        './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
+        './storage/framework/views/*.php',
+        './resources/views/**/*.blade.php',
+        './resources/js/**/*.jsx',
+    ],
+
+    theme: {
+        extend: {
+            fontFamily: {
+                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                // Palette pour le thème DJ
+                primary: {
+                    50: '#fdf4ff',
+                    100: '#fae8ff',
+                    200: '#f5d0fe',
+                    300: '#f0abfc',
+                    400: '#e879f9',
+                    500: '#d946ef',  // Couleur principale
+                    600: '#c026d3',
+                    700: '#a21caf',
+                    800: '#86198f',
+                    900: '#701a75',
+                },
+                secondary: {
+                    50: '#fff1f2',
+                    100: '#ffe4e6',
+                    200: '#fecdd3',
+                    300: '#fda4af',
+                    400: '#fb7185',
+                    500: '#f43f5e',  // Couleur secondaire
+                    600: '#e11d48',
+                    700: '#be123c',
+                    800: '#9f1239',
+                    900: '#881337',
+                },
+                dark: {
+                    50: '#f8fafc',
+                    100: '#f1f5f9',
+                    200: '#e2e8f0',
+                    300: '#cbd5e1',
+                    400: '#94a3b8',
+                    500: '#64748b',
+                    600: '#475569',
+                    700: '#334155',
+                    800: '#1e293b',
+                    900: '#0f172a',  // Fond sombre
+                },
+            },
+            animation: {
+                'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                'bounce-slow': 'bounce 2s infinite',
+            },
+        },
+    },
+
+    plugins: [forms],
+};
+```
+
+ACTION 17.3: Sauvegarder (Ctrl+S)
+
+ACTION 17.4: Créer un fichier de styles personnalisés
+─────────────────────────────────────
+1. Ouvrez: resources/css/app.css
+2. Remplacez TOUT par:
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Styles personnalisés pour Book-in-113 */
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+    
+    body {
+        @apply bg-gray-50 text-gray-900;
+    }
+}
+
+@layer components {
+    /* Boutons */
+    .btn-primary {
+        @apply bg-gradient-to-r from-primary-500 to-secondary-500 
+               text-white font-semibold py-3 px-6 rounded-lg 
+               hover:from-primary-600 hover:to-secondary-600 
+               transition duration-300 shadow-lg hover:shadow-xl
+               transform hover:-translate-y-0.5;
+    }
+    
+    .btn-secondary {
+        @apply bg-white text-primary-600 font-semibold py-3 px-6 
+               rounded-lg border-2 border-primary-500 
+               hover:bg-primary-50 transition duration-300;
+    }
+    
+    .btn-outline {
+        @apply bg-transparent text-white font-semibold py-3 px-6 
+               rounded-lg border-2 border-white 
+               hover:bg-white hover:text-primary-600 
+               transition duration-300;
+    }
+
+    /* Cards */
+    .card {
+        @apply bg-white rounded-xl shadow-lg overflow-hidden 
+               transition duration-300 hover:shadow-2xl;
+    }
+    
+    .card-body {
+        @apply p-6;
+    }
+
+    /* Gradients */
+    .gradient-primary {
+        @apply bg-gradient-to-r from-primary-500 to-secondary-500;
+    }
+    
+    .gradient-dark {
+        @apply bg-gradient-to-br from-dark-900 via-dark-800 to-primary-900;
+    }
+
+    /* Input styles */
+    .input-field {
+        @apply w-full rounded-lg border-gray-300 
+               focus:border-primary-500 focus:ring-primary-500;
+    }
+
+    /* Badge */
+    .badge {
+        @apply inline-flex items-center px-3 py-1 rounded-full 
+               text-sm font-medium;
+    }
+    
+    .badge-success {
+        @apply bg-green-100 text-green-800;
+    }
+    
+    .badge-warning {
+        @apply bg-yellow-100 text-yellow-800;
+    }
+    
+    .badge-danger {
+        @apply bg-red-100 text-red-800;
+    }
+    
+    .badge-info {
+        @apply bg-blue-100 text-blue-800;
+    }
+}
+
+@layer utilities {
+    .text-shadow {
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+    
+    .text-shadow-lg {
+        text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+    }
+}
+
+/* Animations personnalisées */
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-20px);
+    }
+}
+
+.animate-float {
+    animation: float 3s ease-in-out infinite;
+}
+```
+
+ACTION 17.5: Sauvegarder (Ctrl+S)
+
+ACTION 17.6: Redémarrer npm run dev
+─────────────────────────────────────
+1. Arrêtez npm run dev (Ctrl+C dans le terminal)
+2. Relancez: npm run dev
+
+✓ Vite va recompiler les styles
+
+📝 CHECKLIST ÉTAPE 17:
+☐ tailwind.config.js personnalisé
+☐ Palette de couleurs DJ configurée
+☐ Styles CSS personnalisés créés
+☐ npm run dev redémarré
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 18: PAGE D'ACCUEIL (WELCOME.JSX)                                   ║
+║ Temps estimé: 30 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Créons une page d'accueil moderne et attractive pour Book-in-113.
+
+ACTION 18.1: Créer le layout principal
+─────────────────────────────────────
+1. Créez un nouveau fichier: resources/js/Layouts/GuestLayout.jsx
+2. Remplacez son contenu par:
+
+```jsx
+import { Link } from '@inertiajs/react';
+
+export default function GuestLayout({ children }) {
+    return (
+        <div className="min-h-screen flex flex-col">
+            {/* Navigation */}
+            <nav className="bg-white shadow-sm sticky top-0 z-50">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex justify-between h-16">
+                        {/* Logo */}
+                        <div className="flex items-center">
+                            <Link href="/" className="flex items-center space-x-2">
+                                <span className="text-2xl">🎵</span>
+                                <span className="text-xl font-bold gradient-primary bg-clip-text text-transparent">
+                                    Book-in-113
+                                </span>
+                            </Link>
+                        </div>
+
+                        {/* Menu Desktop */}
+                        <div className="hidden md:flex items-center space-x-8">
+                            <Link 
+                                href="/" 
+                                className="text-gray-700 hover:text-primary-600 transition"
+                            >
+                                Accueil
+                            </Link>
+                            <Link 
+                                href="/services" 
+                                className="text-gray-700 hover:text-primary-600 transition"
+                            >
+                                Nos Prestations
+                            </Link>
+                            <Link 
+                                href="/login" 
+                                className="text-gray-700 hover:text-primary-600 transition"
+                            >
+                                Connexion
+                            </Link>
+                            <Link 
+                                href="/register" 
+                                className="btn-primary"
+                            >
+                                S'inscrire
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            {/* Contenu principal */}
+            <main className="flex-grow">
+                {children}
+            </main>
+
+            {/* Footer */}
+            <footer className="gradient-dark text-white">
+                <div className="max-w-7xl mx-auto px-4 py-12">
+                    <div className="grid md:grid-cols-4 gap-8">
+                        {/* À propos */}
+                        <div>
+                            <h3 className="text-xl font-bold mb-4">Book-in-113</h3>
+                            <p className="text-gray-300">
+                                Votre DJ professionnel pour tous vos événements en Martinique.
+                            </p>
+                        </div>
+
+                        {/* Liens rapides */}
+                        <div>
+                            <h4 className="font-semibold mb-4">Liens Rapides</h4>
+                            <ul className="space-y-2">
+                                <li>
+                                    <Link href="/" className="text-gray-300 hover:text-white">
+                                        Accueil
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href="/services" className="text-gray-300 hover:text-white">
+                                        Nos Services
+                                    </Link>
+                                </li>
+                            </ul>
+                        </div>
+
+                        {/* Contact */}
+                        <div>
+                            <h4 className="font-semibold mb-4">Contact</h4>
+                            <ul className="space-y-2 text-gray-300">
+                                <li>📧 contact@bookin113.com</li>
+                                <li>📱 +596 696 XX XX XX</li>
+                                <li>📍 Fort-de-France, Martinique</li>
+                            </ul>
+                        </div>
+
+                        {/* Réseaux sociaux */}
+                        <div>
+                            <h4 className="font-semibold mb-4">Suivez-nous</h4>
+                            <div className="flex space-x-4">
+                                <a href="#" className="text-gray-300 hover:text-white text-2xl">
+                                    📱
+                                </a>
+                                <a href="#" className="text-gray-300 hover:text-white text-2xl">
+                                    📷
+                                </a>
+                                <a href="#" className="text-gray-300 hover:text-white text-2xl">
+                                    🎵
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                        <p>&copy; 2026 Book-in-113. Tous droits réservés.</p>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+}
+```
+
+ACTION 18.2: Sauvegarder (Ctrl+S)
+
+ACTION 18.3: Créer la page d'accueil Welcome.jsx
+─────────────────────────────────────
+1. Ouvrez: resources/js/Pages/Welcome.jsx (créé par Breeze)
+2. Remplacez TOUT par:
+
+```jsx
+import { Head, Link } from '@inertiajs/react';
+import GuestLayout from '@/Layouts/GuestLayout';
+
+export default function Welcome({ services }) {
+    return (
+        <GuestLayout>
+            <Head title="Accueil - DJ Professionnel Martinique" />
+
+            {/* Hero Section */}
+            <section className="gradient-dark text-white relative overflow-hidden">
+                {/* Effet de fond animé */}
+                <div className="absolute inset-0 opacity-20">
+                    <div className="absolute top-10 left-10 w-72 h-72 bg-primary-500 rounded-full blur-3xl animate-pulse-slow"></div>
+                    <div className="absolute bottom-10 right-10 w-96 h-96 bg-secondary-500 rounded-full blur-3xl animate-pulse-slow delay-1000"></div>
+                </div>
+
+                <div className="relative max-w-7xl mx-auto px-4 py-24 sm:py-32">
+                    <div className="text-center">
+                        {/* Badge */}
+                        <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full mb-6">
+                            <span className="text-sm font-medium">
+                                🎧 DJ Professionnel en Martinique
+                            </span>
+                        </div>
+
+                        {/* Titre principal */}
+                        <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold mb-6 text-shadow-lg">
+                            Réservez Votre DJ
+                            <span className="block gradient-primary bg-clip-text text-transparent">
+                                en Quelques Clics
+                            </span>
+                        </h1>
+
+                        {/* Sous-titre */}
+                        <p className="text-xl sm:text-2xl text-gray-300 mb-10 max-w-3xl mx-auto">
+                            Mariages, soirées d'entreprise, anniversaires...
+                            Une ambiance professionnelle pour chaque événement.
+                        </p>
+
+                        {/* CTA Buttons */}
+                        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                            <Link href="/services" className="btn-primary text-lg">
+                                Découvrir nos prestations
+                            </Link>
+                            <Link href="/register" className="btn-outline text-lg">
+                                Créer un compte
+                            </Link>
+                        </div>
+
+                        {/* Stats */}
+                        <div className="mt-16 grid grid-cols-3 gap-8 max-w-2xl mx-auto">
+                            <div>
+                                <div className="text-4xl font-bold gradient-primary bg-clip-text text-transparent">
+                                    500+
+                                </div>
+                                <div className="text-gray-400 mt-2">Événements réussis</div>
+                            </div>
+                            <div>
+                                <div className="text-4xl font-bold gradient-primary bg-clip-text text-transparent">
+                                    98%
+                                </div>
+                                <div className="text-gray-400 mt-2">Clients satisfaits</div>
+                            </div>
+                            <div>
+                                <div className="text-4xl font-bold gradient-primary bg-clip-text text-transparent">
+                                    10+
+                                </div>
+                                <div className="text-gray-400 mt-2">Ans d'expérience</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Section Services */}
+            <section className="py-20 bg-gray-50">
+                <div className="max-w-7xl mx-auto px-4">
+                    {/* En-tête section */}
+                    <div className="text-center mb-16">
+                        <h2 className="text-4xl font-bold text-gray-900 mb-4">
+                            Nos Prestations
+                        </h2>
+                        <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+                            Des formules adaptées à chaque type d'événement
+                        </p>
+                    </div>
+
+                    {/* Grille des services */}
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {services.map((service) => (
+                            <div key={service.id} className="card group">
+                                {/* Image/Icon */}
+                                <div className="h-48 gradient-primary flex items-center justify-center relative overflow-hidden">
+                                    <div className="text-8xl animate-float">
+                                        {service.name.includes('Mariage') && '💍'}
+                                        {service.name.includes('Entreprise') && '🏢'}
+                                        {service.name.includes('Anniversaire') && '🎂'}
+                                    </div>
+                                    {/* Overlay au hover */}
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
+                                        <Link 
+                                            href={`/services/${service.id}`}
+                                            className="text-white font-semibold border-2 border-white px-6 py-2 rounded-lg hover:bg-white hover:text-primary-600 transition"
+                                        >
+                                            En savoir plus
+                                        </Link>
+                                    </div>
+                                </div>
+
+                                {/* Contenu */}
+                                <div className="card-body">
+                                    <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                                        {service.name}
+                                    </h3>
+                                    <p className="text-gray-600 mb-4 line-clamp-3">
+                                        {service.description}
+                                    </p>
+
+                                    {/* Prix et durée */}
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div>
+                                            <span className="text-3xl font-bold text-primary-600">
+                                                {service.price}€
+                                            </span>
+                                        </div>
+                                        <div className="text-gray-500">
+                                            ⏱️ {service.duration_hours}h
+                                        </div>
+                                    </div>
+
+                                    {/* Bouton */}
+                                    <Link
+                                        href={`/bookings/create/${service.id}`}
+                                        className="block text-center bg-primary-600 text-white font-semibold py-3 rounded-lg hover:bg-primary-700 transition"
+                                    >
+                                        Réserver maintenant
+                                    </Link>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Lien vers tous les services */}
+                    <div className="text-center mt-12">
+                        <Link 
+                            href="/services" 
+                            className="inline-flex items-center text-primary-600 font-semibold hover:text-primary-700"
+                        >
+                            Voir toutes les prestations
+                            <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                        </Link>
+                    </div>
+                </div>
+            </section>
+
+            {/* Section Pourquoi nous choisir */}
+            <section className="py-20 bg-white">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="text-center mb-16">
+                        <h2 className="text-4xl font-bold text-gray-900 mb-4">
+                            Pourquoi Book-in-113 ?
+                        </h2>
+                    </div>
+
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {/* Avantage 1 */}
+                        <div className="text-center">
+                            <div className="w-20 h-20 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span className="text-4xl">🎵</span>
+                            </div>
+                            <h3 className="text-xl font-bold mb-3">Matériel Professionnel</h3>
+                            <p className="text-gray-600">
+                                Sonorisation et éclairage de qualité studio pour une ambiance parfaite
+                            </p>
+                        </div>
+
+                        {/* Avantage 2 */}
+                        <div className="text-center">
+                            <div className="w-20 h-20 bg-secondary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span className="text-4xl">⚡</span>
+                            </div>
+                            <h3 className="text-xl font-bold mb-3">Réservation Instantanée</h3>
+                            <p className="text-gray-600">
+                                Système de réservation en ligne simple et rapide, disponibilité en temps réel
+                            </p>
+                        </div>
+
+                        {/* Avantage 3 */}
+                        <div className="text-center">
+                            <div className="w-20 h-20 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span className="text-4xl">🎧</span>
+                            </div>
+                            <h3 className="text-xl font-bold mb-3">DJ Expérimenté</h3>
+                            <p className="text-gray-600">
+                                Plus de 10 ans d'expérience, tous styles musicaux, playlist personnalisée
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Section CTA Final */}
+            <section className="gradient-primary py-20">
+                <div className="max-w-4xl mx-auto px-4 text-center">
+                    <h2 className="text-4xl font-bold text-white mb-6">
+                        Prêt à faire vibrer votre événement ?
+                    </h2>
+                    <p className="text-xl text-white/90 mb-8">
+                        Inscrivez-vous maintenant et réservez votre DJ en quelques clics
+                    </p>
+                    <Link href="/register" className="btn-outline text-lg">
+                        Commencer maintenant
+                    </Link>
+                </div>
+            </section>
+        </GuestLayout>
+    );
+}
+```
+
+ACTION 18.4: Sauvegarder (Ctrl+S)
+
+ACTION 18.5: Tester la page d'accueil
+─────────────────────────────────────
+1. Assurez-vous que les serveurs tournent:
+   - npm run dev
+   - php artisan serve
+
+2. Ouvrez: http://localhost:8000
+
+✓ SUCCÈS: Vous voyez une magnifique page d'accueil avec:
+- Navigation moderne
+- Hero section avec gradient animé
+- Aperçu de 3 services
+- Section avantages
+- Footer complet
+
+ACTION 18.6: Tester les liens
+─────────────────────────────────────
+1. Cliquez sur "Découvrir nos prestations"
+   - ⚠️ Erreur attendue, page pas encore créée
+
+2. Cliquez sur "Connexion" dans le menu
+   - ✓ Doit fonctionner (page Breeze)
+
+3. Cliquez sur "S'inscrire"
+   - ✓ Doit fonctionner (page Breeze)
+
+📝 CHECKLIST ÉTAPE 18:
+☐ GuestLayout créé avec navigation et footer
+☐ Page Welcome.jsx créée
+☐ Page d'accueil visible et attractive
+☐ 3 services affichés
+☐ Animations fonctionnelles
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 19: PAGE LISTE DES SERVICES (SERVICES/INDEX.JSX)                   ║
+║ Temps estimé: 25 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 19.1: Créer le dossier Services
+─────────────────────────────────────
+1. Dans VS Code, clic droit sur: resources/js/Pages
+2. New Folder → "Services"
+
+ACTION 19.2: Créer Index.jsx
+─────────────────────────────────────
+1. Clic droit sur le dossier Services
+2. New File → "Index.jsx"
+3. Ajoutez ce contenu:
+
+```jsx
+import { Head, Link } from '@inertiajs/react';
+import GuestLayout from '@/Layouts/GuestLayout';
+
+export default function ServicesIndex({ services }) {
+    return (
+        <GuestLayout>
+            <Head title="Nos Prestations - Book-in-113" />
+
+            {/* Hero Section */}
+            <section className="gradient-dark text-white py-20">
+                <div className="max-w-7xl mx-auto px-4 text-center">
+                    <h1 className="text-5xl font-bold mb-6">
+                        Nos Prestations DJ
+                    </h1>
+                    <p className="text-xl text-gray-300 max-w-3xl mx-auto">
+                        Des formules adaptées à chaque événement, du plus intime au plus grandiose.
+                        Sonorisation professionnelle, éclairage LED, animation sur mesure.
+                    </p>
+                </div>
+            </section>
+
+            {/* Liste complète des services */}
+            <section className="py-16 bg-gray-50">
+                <div className="max-w-7xl mx-auto px-4">
+                    {/* Filtres (à implémenter plus tard si besoin) */}
+                    <div className="mb-12 flex justify-between items-center">
+                        <div>
+                            <p className="text-gray-600">
+                                {services.length} prestation{services.length > 1 ? 's' : ''} disponible{services.length > 1 ? 's' : ''}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Grille des services */}
+                    <div className="space-y-8">
+                        {services.map((service, index) => (
+                            <div 
+                                key={service.id} 
+                                className="card lg:flex group hover:scale-[1.02] transition-transform duration-300"
+                            >
+                                {/* Image / Icon Section */}
+                                <div className="lg:w-1/3 gradient-primary flex items-center justify-center p-12 relative overflow-hidden">
+                                    <div className="text-9xl animate-float">
+                                        {service.name.includes('Mariage') && '💍'}
+                                        {service.name.includes('Entreprise') && '🏢'}
+                                        {service.name.includes('Anniversaire') && '🎂'}
+                                        {service.name.includes('Club') && '🎧'}
+                                        {service.name.includes('After') && '🍸'}
+                                        {service.name.includes('Baptême') && '👶'}
+                                    </div>
+                                    {/* Numéro */}
+                                    <div className="absolute top-4 left-4 w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                                        <span className="text-white font-bold text-xl">{index + 1}</span>
+                                    </div>
+                                </div>
+
+                                {/* Contenu */}
+                                <div className="lg:w-2/3 p-8">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div>
+                                            <h2 className="text-3xl font-bold text-gray-900 mb-2">
+                                                {service.name}
+                                            </h2>
+                                            <div className="flex items-center space-x-4 text-gray-600">
+                                                <span className="flex items-center">
+                                                    ⏱️ {service.duration_hours} heures
+                                                </span>
+                                                <span className="flex items-center">
+                                                    ✓ Matériel inclus
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className="text-4xl font-bold text-primary-600">
+                                                {service.price}€
+                                            </div>
+                                            <div className="text-sm text-gray-500">à partir de</div>
+                                        </div>
+                                    </div>
+
+                                    <p className="text-gray-700 mb-6 text-lg">
+                                        {service.description}
+                                    </p>
+
+                                    {/* Caractéristiques incluses */}
+                                    {service.features && service.features.length > 0 && (
+                                        <div className="mb-6">
+                                            <h3 className="font-semibold text-gray-900 mb-3">
+                                                ✨ Inclus dans la prestation:
+                                            </h3>
+                                            <div className="grid md:grid-cols-2 gap-2">
+                                                {service.features.map((feature, idx) => (
+                                                    <div key={idx} className="flex items-start">
+                                                        <svg 
+                                                            className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" 
+                                                            fill="currentColor" 
+                                                            viewBox="0 0 20 20"
+                                                        >
+                                                            <path 
+                                                                fillRule="evenodd" 
+                                                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                                                clipRule="evenodd" 
+                                                            />
+                                                        </svg>
+                                                        <span className="text-gray-700">{feature}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Boutons d'action */}
+                                    <div className="flex gap-4">
+                                        <Link
+                                            href={`/services/${service.id}`}
+                                            className="flex-1 text-center bg-gray-100 text-gray-700 font-semibold py-3 rounded-lg hover:bg-gray-200 transition"
+                                        >
+                                            En savoir plus
+                                        </Link>
+                                        <Link
+                                            href={`/bookings/create/${service.id}`}
+                                            className="flex-1 text-center btn-primary"
+                                        >
+                                            Réserver cette prestation
+                                        </Link>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* Section FAQ ou informations supplémentaires */}
+            <section className="py-16 bg-white">
+                <div className="max-w-4xl mx-auto px-4">
+                    <h2 className="text-3xl font-bold text-center mb-12">
+                        Questions Fréquentes
+                    </h2>
+
+                    <div className="space-y-6">
+                        <div className="border-l-4 border-primary-500 pl-6">
+                            <h3 className="text-xl font-semibold mb-2">
+                                Le matériel est-il inclus dans le prix ?
+                            </h3>
+                            <p className="text-gray-600">
+                                Oui, toutes nos prestations incluent le matériel de sonorisation, 
+                                l'éclairage LED et l'installation complète.
+                            </p>
+                        </div>
+
+                        <div className="border-l-4 border-primary-500 pl-6">
+                            <h3 className="text-xl font-semibold mb-2">
+                                Puis-je personnaliser ma playlist ?
+                            </h3>
+                            <p className="text-gray-600">
+                                Absolument ! Nous créons une playlist sur mesure selon vos goûts musicaux 
+                                et le type d'ambiance souhaité.
+                            </p>
+                        </div>
+
+                        <div className="border-l-4 border-primary-500 pl-6">
+                            <h3 className="text-xl font-semibold mb-2">
+                                Intervenez-vous partout en Martinique ?
+                            </h3>
+                            <p className="text-gray-600">
+                                Oui, nous nous déplaçons sur toute l'île. Des frais de déplacement 
+                                peuvent s'appliquer selon la distance.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* CTA Section */}
+            <section className="gradient-primary py-16">
+                <div className="max-w-4xl mx-auto px-4 text-center">
+                    <h2 className="text-3xl font-bold text-white mb-6">
+                        Besoin d'une prestation sur mesure ?
+                    </h2>
+                    <p className="text-xl text-white/90 mb-8">
+                        Contactez-nous pour un devis personnalisé adapté à vos besoins spécifiques
+                    </p>
+                    <a 
+                        href="mailto:contact@bookin113.com"
+                        className="btn-outline text-lg"
+                    >
+                        Nous contacter
+                    </a>
+                </div>
+            </section>
+        </GuestLayout>
+    );
+}
+```
+
+ACTION 19.3: Sauvegarder (Ctrl+S)
+
+ACTION 19.4: Tester la page des services
+─────────────────────────────────────
+1. Ouvrez: http://localhost:8000/services
+
+✓ SUCCÈS: Vous voyez:
+- Tous les services (6 actuellement)
+- Design en cartes horizontales
+- Liste des fonctionnalités
+- Prix et durée
+- Boutons d'action
+- FAQ
+
+2. Testez le bouton "En savoir plus" sur un service
+   - ⚠️ Erreur attendue, page Show pas encore créée
+
+📝 CHECKLIST ÉTAPE 19:
+☐ Dossier Services créé
+☐ Services/Index.jsx créé
+☐ Page liste des services fonctionnelle
+☐ 6 services affichés avec détails
+☐ FAQ visible
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 20: PAGE DÉTAIL SERVICE (SERVICES/SHOW.JSX)                        ║
+║ Temps estimé: 20 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 20.1: Créer Show.jsx
+─────────────────────────────────────
+1. Dans le dossier Services
+2. New File → "Show.jsx"
+3. Ajoutez:
+
+```jsx
+import { Head, Link } from '@inertiajs/react';
+import GuestLayout from '@/Layouts/GuestLayout';
+
+export default function ServiceShow({ service }) {
+    return (
+        <GuestLayout>
+            <Head title={`${service.name} - Book-in-113`} />
+
+            {/* Breadcrumb */}
+            <div className="bg-gray-100 py-4">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                        <Link href="/" className="hover:text-primary-600">Accueil</Link>
+                        <span>/</span>
+                        <Link href="/services" className="hover:text-primary-600">Prestations</Link>
+                        <span>/</span>
+                        <span className="text-gray-900">{service.name}</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Hero Section avec image */}
+            <section className="gradient-primary py-20">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="lg:flex items-center gap-12">
+                        {/* Image/Icon */}
+                        <div className="lg:w-1/2 mb-8 lg:mb-0">
+                            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-12 text-center">
+                                <div className="text-9xl mb-4 animate-float">
+                                    {service.name.includes('Mariage') && '💍'}
+                                    {service.name.includes('Entreprise') && '🏢'}
+                                    {service.name.includes('Anniversaire') && '🎂'}
+                                    {service.name.includes('Club') && '🎧'}
+                                    {service.name.includes('After') && '🍸'}
+                                    {service.name.includes('Baptême') && '👶'}
+                                </div>
+                                <div className="text-white text-2xl font-bold">
+                                    {service.name}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Informations */}
+                        <div className="lg:w-1/2 text-white">
+                            <h1 className="text-5xl font-bold mb-6">
+                                {service.name}
+                            </h1>
+                            <p className="text-xl text-white/90 mb-8">
+                                {service.description}
+                            </p>
+
+                            {/* Stats */}
+                            <div className="grid grid-cols-2 gap-6 mb-8">
+                                <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                                    <div className="text-3xl font-bold">{service.price}€</div>
+                                    <div className="text-white/70">Prix à partir de</div>
+                                </div>
+                                <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                                    <div className="text-3xl font-bold">{service.duration_hours}h</div>
+                                    <div className="text-white/70">Durée de prestation</div>
+                                </div>
+                            </div>
+
+                            {/* Bouton de réservation */}
+                            <Link
+                                href={`/bookings/create/${service.id}`}
+                                className="btn-outline text-lg inline-block"
+                            >
+                                Réserver cette prestation
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Détails de la prestation */}
+            <section className="py-16 bg-white">
+                <div className="max-w-4xl mx-auto px-4">
+                    {/* Équipements inclus */}
+                    {service.features && service.features.length > 0 && (
+                        <div className="mb-12">
+                            <h2 className="text-3xl font-bold mb-8">
+                                ✨ Ce qui est inclus
+                            </h2>
+                            <div className="grid md:grid-cols-2 gap-4">
+                                {service.features.map((feature, idx) => (
+                                    <div 
+                                        key={idx}
+                                        className="flex items-start p-4 bg-gray-50 rounded-lg"
+                                    >
+                                        <svg 
+                                            className="w-6 h-6 text-green-500 mr-3 mt-1 flex-shrink-0" 
+                                            fill="currentColor" 
+                                            viewBox="0 0 20 20"
+                                        >
+                                            <path 
+                                                fillRule="evenodd" 
+                                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" 
+                                                clipRule="evenodd" 
+                                            />
+                                        </svg>
+                                        <span className="text-gray-700 font-medium">{feature}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Section Informations pratiques */}
+                    <div className="border-t pt-12">
+                        <h2 className="text-3xl font-bold mb-8">
+                            📋 Informations pratiques
+                        </h2>
+                        
+                        <div className="space-y-6">
+                            <div className="flex">
+                                <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                                    <span className="text-2xl">⏰</span>
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold text-lg mb-1">Installation et démontage</h3>
+                                    <p className="text-gray-600">
+                                        Installation complète 1h avant le début de la prestation,
+                                        démontage après la fin de l'événement.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex">
+                                <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                                    <span className="text-2xl">📍</span>
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold text-lg mb-1">Zone d'intervention</h3>
+                                    <p className="text-gray-600">
+                                        Toute la Martinique. Frais de déplacement inclus dans un rayon de 20km 
+                                        depuis Fort-de-France.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex">
+                                <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                                    <span className="text-2xl">🎵</span>
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold text-lg mb-1">Playlist personnalisée</h3>
+                                    <p className="text-gray-600">
+                                        Envoyez-nous vos titres préférés avant l'événement. 
+                                        Demandes en direct possibles pendant la prestation.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex">
+                                <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                                    <span className="text-2xl">💼</span>
+                                </div>
+                                <div>
+                                    <h3 className="font-semibold text-lg mb-1">Matériel de secours</h3>
+                                    <p className="text-gray-600">
+                                        Du matériel de backup est toujours disponible pour assurer 
+                                        la continuité de votre événement.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* CTA Section */}
+            <section className="gradient-dark py-16">
+                <div className="max-w-4xl mx-auto px-4 text-center">
+                    <h2 className="text-3xl font-bold text-white mb-6">
+                        Prêt à réserver ?
+                    </h2>
+                    <p className="text-xl text-white/90 mb-8">
+                        Créez votre compte et réservez cette prestation en quelques clics
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                        <Link
+                            href={`/bookings/create/${service.id}`}
+                            className="btn-primary text-lg"
+                        >
+                            Réserver maintenant
+                        </Link>
+                        <Link
+                            href="/services"
+                            className="btn-outline text-lg"
+                        >
+                            Voir les autres prestations
+                        </Link>
+                    </div>
+                </div>
+            </section>
+        </GuestLayout>
+    );
+}
+```
+
+ACTION 20.2: Sauvegarder (Ctrl+S)
+
+ACTION 20.3: Tester la page détail
+─────────────────────────────────────
+1. Allez sur: http://localhost:8000/services
+2. Cliquez sur "En savoir plus" sur n'importe quel service
+
+✓ SUCCÈS: Vous voyez:
+- Breadcrumb de navigation
+- Hero section avec détails du service
+- Liste complète des équipements
+- Informations pratiques
+- CTA de réservation
+
+📝 CHECKLIST ÉTAPE 20:
+☐ Services/Show.jsx créé
+☐ Page détail service fonctionnelle
+☐ Breadcrumb de navigation
+☐ Toutes les informations affichées
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 21: CRÉER LE LAYOUT AUTHENTIFIÉ                                    ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Avant de créer le formulaire de réservation, modifions le layout authentifié.
+
+ACTION 21.1: Modifier AuthenticatedLayout
+─────────────────────────────────────
+1. Ouvrez: resources/js/Layouts/AuthenticatedLayout.jsx
+2. Trouvez la section de navigation et ajoutez un lien vers les réservations
+
+Dans la section avec les liens de navigation, ajoutez:
+
+```jsx
+<NavLink href={route('bookings.index')} active={route().current('bookings.*')}>
+    Mes Réservations
+</NavLink>
+```
+
+Juste après le lien Dashboard.
+
+Le fichier devrait ressembler à:
+```jsx
+// ... autres imports
+
+<div className="hidden space-x-8 sm:-my-px sm:ml-10 sm:flex">
+    <NavLink href={route('dashboard')} active={route().current('dashboard')}>
+        Dashboard
+    </NavLink>
+    <NavLink href={route('bookings.index')} active={route().current('bookings.*')}>
+        Mes Réservations
+    </NavLink>
+</div>
+```
+
+ACTION 21.2: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 21:
+☐ AuthenticatedLayout mis à jour
+☐ Lien "Mes Réservations" ajouté
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 22: FORMULAIRE DE RÉSERVATION (BOOKING/CREATE.JSX)                 ║
+║ Temps estimé: 35 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Créons le formulaire de réservation.
+
+ACTION 22.1: Créer le dossier Booking
+─────────────────────────────────────
+1. Dans resources/js/Pages
+2. New Folder → "Booking"
+
+ACTION 22.2: Créer Create.jsx
+─────────────────────────────────────
+1. Dans le dossier Booking
+2. New File → "Create.jsx"
+3. Ajoutez ce contenu (PARTIE 1/2):
+
+```jsx
+import { useState } from 'react';
+import { Head, useForm, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import InputLabel from '@/Components/InputLabel';
+import TextInput from '@/Components/TextInput';
+import InputError from '@/Components/InputError';
+import PrimaryButton from '@/Components/PrimaryButton';
+
+export default function CreateBooking({ auth, service }) {
+    const { data, setData, post, processing, errors } = useForm({
+        service_id: service.id,
+        event_date: '',
+        start_time: '',
+        end_time: '',
+        event_type: 'mariage',
+        venue_name: '',
+        venue_address: '',
+        expected_guests: '',
+        special_requests: '',
+    });
+
+    // Calculer la date minimale (demain)
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = tomorrow.toISOString().split('T')[0];
+
+    const submit = (e) => {
+        e.preventDefault();
+        post(route('bookings.store'));
+    };
+
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title={`Réserver - ${service.name}`} />
+
+            <div className="py-12">
+                <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
+                    {/* En-tête */}
+                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                        <div className="p-6 gradient-primary text-white">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h1 className="text-3xl font-bold mb-2">{service.name}</h1>
+                                    <p className="text-white/90">{service.description}</p>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-4xl font-bold">{service.price}€</div>
+                                    <div className="text-white/80">{service.duration_hours} heures</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Formulaire */}
+                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                        <div className="p-6">
+                            <h2 className="text-2xl font-bold mb-6">Informations de réservation</h2>
+
+                            <form onSubmit={submit} className="space-y-6">
+                                {/* Type d'événement */}
+                                <div>
+                                    <InputLabel htmlFor="event_type" value="Type d'événement *" />
+                                    <select
+                                        id="event_type"
+                                        value={data.event_type}
+                                        onChange={e => setData('event_type', e.target.value)}
+                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                                        required
+                                    >
+                                        <option value="mariage">💍 Mariage</option>
+                                        <option value="anniversaire">🎂 Anniversaire</option>
+                                        <option value="entreprise">🏢 Soirée d'entreprise</option>
+                                        <option value="bapteme">👶 Baptême / Communion</option>
+                                        <option value="club">🎧 Soirée club privée</option>
+                                        <option value="afterwork">🍸 After-work / Cocktail</option>
+                                        <option value="autre">🎉 Autre événement</option>
+                                    </select>
+                                    <InputError message={errors.event_type} className="mt-2" />
+                                </div>
+
+                                {/* Date de l'événement */}
+                                <div>
+                                    <InputLabel htmlFor="event_date" value="Date de l'événement *" />
+                                    <TextInput
+                                        id="event_date"
+                                        type="date"
+                                        value={data.event_date}
+                                        onChange={e => setData('event_date', e.target.value)}
+                                        className="mt-1 block w-full"
+                                        min={minDate}
+                                        required
+                                    />
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        La réservation doit être faite au moins 24h à l'avance
+                                    </p>
+                                    <InputError message={errors.event_date} className="mt-2" />
+                                </div>
+
+                                {/* Heures */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <InputLabel htmlFor="start_time" value="Heure de début *" />
+                                        <TextInput
+                                            id="start_time"
+                                            type="time"
+                                            value={data.start_time}
+                                            onChange={e => setData('start_time', e.target.value)}
+                                            className="mt-1 block w-full"
+                                            required
+                                        />
+                                        <InputError message={errors.start_time} className="mt-2" />
+                                    </div>
+                                    <div>
+                                        <InputLabel htmlFor="end_time" value="Heure de fin *" />
+                                        <TextInput
+                                            id="end_time"
+                                            type="time"
+                                            value={data.end_time}
+                                            onChange={e => setData('end_time', e.target.value)}
+                                            className="mt-1 block w-full"
+                                            required
+                                        />
+                                        <InputError message={errors.end_time} className="mt-2" />
+                                    </div>
+                                </div>
+
+                                {/* Nom du lieu */}
+                                <div>
+                                    <InputLabel htmlFor="venue_name" value="Nom du lieu *" />
+                                    <TextInput
+                                        id="venue_name"
+                                        type="text"
+                                        value={data.venue_name}
+                                        onChange={e => setData('venue_name', e.target.value)}
+                                        className="mt-1 block w-full"
+                                        placeholder="Ex: Salle des fêtes de Schoelcher"
+                                        required
+                                    />
+                                    <InputError message={errors.venue_name} className="mt-2" />
+                                </div>
+
+                                {/* Adresse complète */}
+                                <div>
+                                    <InputLabel htmlFor="venue_address" value="Adresse complète du lieu *" />
+                                    <textarea
+                                        id="venue_address"
+                                        value={data.venue_address}
+                                        onChange={e => setData('venue_address', e.target.value)}
+                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                                        rows="3"
+                                        placeholder="Adresse complète avec code postal et ville"
+                                        required
+                                    />
+                                    <InputError message={errors.venue_address} className="mt-2" />
+                                </div>
+
+                                {/* Nombre d'invités */}
+                                <div>
+                                    <InputLabel htmlFor="expected_guests" value="Nombre d'invités attendus *" />
+                                    <TextInput
+                                        id="expected_guests"
+                                        type="number"
+                                        value={data.expected_guests}
+                                        onChange={e => setData('expected_guests', e.target.value)}
+                                        className="mt-1 block w-full"
+                                        min="1"
+                                        placeholder="150"
+                                        required
+                                    />
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        Cette information nous aide à adapter le matériel
+                                    </p>
+                                    <InputError message={errors.expected_guests} className="mt-2" />
+                                </div>
+
+                                {/* Demandes spéciales */}
+                                <div>
+                                    <InputLabel htmlFor="special_requests" value="Demandes spéciales (optionnel)" />
+                                    <textarea
+                                        id="special_requests"
+                                        value={data.special_requests}
+                                        onChange={e => setData('special_requests', e.target.value)}
+                                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500"
+                                        rows="4"
+                                        placeholder="Ex: Playlist zouk et kompa, éclairage spécifique, équipement supplémentaire..."
+                                    />
+                                    <InputError message={errors.special_requests} className="mt-2" />
+                                </div>
+
+                                {/* Récapitulatif */}
+                                <div className="border-t pt-6">
+                                    <h3 className="text-lg font-semibold mb-4">Récapitulatif</h3>
+                                    <div className="bg-gray-50 rounded-lg p-6 space-y-3">
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-600">Prestation:</span>
+                                            <span className="font-semibold">{service.name}</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-600">Durée:</span>
+                                            <span className="font-semibold">{service.duration_hours} heures</span>
+                                        </div>
+                                        <div className="flex justify-between text-lg font-bold border-t pt-3">
+                                            <span>Prix total:</span>
+                                            <span className="text-primary-600">{service.price}€</span>
+                                        </div>
+                                        <p className="text-sm text-gray-500 mt-2">
+                                            Le prix final pourra être ajusté selon vos demandes spécifiques
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Boutons */}
+                                <div className="flex items-center justify-between pt-4">
+                                    <Link
+                                        href="/services"
+                                        className="text-gray-600 hover:text-gray-900"
+                                    >
+                                        ← Retour aux prestations
+                                    </Link>
+                                    <PrimaryButton disabled={processing}>
+                                        {processing ? 'Traitement...' : 'Continuer vers le paiement'}
+                                    </PrimaryButton>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 22.3: Sauvegarder (Ctrl+S)
+
+ACTION 22.4: Tester le formulaire
+─────────────────────────────────────
+1. Connectez-vous si nécessaire: http://localhost:8000/login
+2. Allez sur: http://localhost:8000/services
+3. Cliquez sur "Réserver cette prestation" sur un service
+
+✓ Vous devez voir le formulaire complet
+
+4. Remplissez tous les champs
+5. Cliquez sur "Continuer vers le paiement"
+
+⚠️ ERREUR ATTENDUE: Page de paiement pas encore créée
+Mais la réservation a été créée dans la base !
+
+ACTION 22.5: Vérifier dans la base de données
+─────────────────────────────────────
+1. http://localhost/phpmyadmin
+2. Table bookings
+3. Vous devez voir votre nouvelle réservation !
+
+📝 CHECKLIST ÉTAPE 22:
+☐ Booking/Create.jsx créé
+☐ Formulaire de réservation complet
+☐ Validation fonctionnelle
+☐ Réservation créée en base de données
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 23: LISTE DES RÉSERVATIONS (BOOKING/INDEX.JSX)                     ║
+║ Temps estimé: 25 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 23.1: Créer Index.jsx
+─────────────────────────────────────
+1. Dans le dossier Booking
+2. New File → "Index.jsx"
+3. Ajoutez:
+
+```jsx
+import { Head, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+
+export default function BookingIndex({ auth, bookings }) {
+    // Fonction pour obtenir la couleur du badge selon le statut
+    const getStatusBadge = (status) => {
+        const badges = {
+            pending: 'badge badge-warning',
+            confirmed: 'badge badge-success',
+            cancelled: 'badge badge-danger',
+            completed: 'badge badge-info',
+        };
+        
+        const labels = {
+            pending: 'En attente',
+            confirmed: 'Confirmée',
+            cancelled: 'Annulée',
+            completed: 'Terminée',
+        };
+        
+        return (
+            <span className={badges[status]}>
+                {labels[status]}
+            </span>
+        );
+    };
+
+    // Fonction pour formater la date
+    const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    };
+
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title="Mes Réservations" />
+
+            <div className="py-12">
+                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
+                    {/* En-tête */}
+                    <div className="mb-6">
+                        <h1 className="text-3xl font-bold text-gray-900">
+                            Mes Réservations
+                        </h1>
+                        <p className="mt-2 text-gray-600">
+                            Gérez toutes vos réservations de prestations DJ
+                        </p>
+                    </div>
+
+                    {/* Bouton nouvelle réservation */}
+                    <div className="mb-6">
+                        <Link
+                            href="/services"
+                            className="btn-primary"
+                        >
+                            ➕ Nouvelle réservation
+                        </Link>
+                    </div>
+
+                    {/* Liste des réservations */}
+                    {bookings.length === 0 ? (
+                        <div className="bg-white rounded-lg shadow-sm p-12 text-center">
+                            <div className="text-6xl mb-4">📅</div>
+                            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                                Aucune réservation
+                            </h3>
+                            <p className="text-gray-600 mb-6">
+                                Vous n'avez pas encore de réservation. Commencez par choisir une prestation !
+                            </p>
+                            <Link
+                                href="/services"
+                                className="btn-primary"
+                            >
+                                Découvrir nos prestations
+                            </Link>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {bookings.map((booking) => (
+                                <div
+                                    key={booking.id}
+                                    className="bg-white rounded-lg shadow-sm hover:shadow-md transition"
+                                >
+                                    <div className="p-6">
+                                        <div className="flex items-start justify-between">
+                                            {/* Informations principales */}
+                                            <div className="flex-1">
+                                                <div className="flex items-center space-x-3 mb-3">
+                                                    <h3 className="text-xl font-bold text-gray-900">
+                                                        {booking.service.name}
+                                                    </h3>
+                                                    {getStatusBadge(booking.status)}
+                                                </div>
+
+                                                <div className="grid md:grid-cols-2 gap-4 text-sm">
+                                                    <div className="flex items-center text-gray-600">
+                                                        <span className="mr-2">📅</span>
+                                                        <span>
+                                                            <strong>Date:</strong> {formatDate(booking.event_date)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center text-gray-600">
+                                                        <span className="mr-2">⏰</span>
+                                                        <span>
+                                                            <strong>Horaires:</strong> {booking.start_time} - {booking.end_time}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center text-gray-600">
+                                                        <span className="mr-2">📍</span>
+                                                        <span>
+                                                            <strong>Lieu:</strong> {booking.venue_name}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center text-gray-600">
+                                                        <span className="mr-2">👥</span>
+                                                        <span>
+                                                            <strong>Invités:</strong> {booking.expected_guests} personnes
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Prix et actions */}
+                                            <div className="ml-6 text-right">
+                                                <div className="text-3xl font-bold text-primary-600 mb-4">
+                                                    {booking.total_price}€
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Link
+                                                        href={route('bookings.show', booking.id)}
+                                                        className="block w-full text-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition text-sm font-semibold"
+                                                    >
+                                                        Voir les détails
+                                                    </Link>
+                                                    {booking.status === 'pending' && (
+                                                        <Link
+                                                            href={route('bookings.payment', booking.id)}
+                                                            className="block w-full text-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm font-semibold"
+                                                        >
+                                                            Payer maintenant
+                                                        </Link>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 23.2: Sauvegarder (Ctrl+S)
+
+ACTION 23.3: Tester la liste des réservations
+─────────────────────────────────────
+1. Connectez-vous
+2. Cliquez sur "Mes Réservations" dans le menu
+
+✓ SUCCÈS: Vous voyez toutes vos réservations avec:
+- Statut coloré
+- Informations essentielles
+- Boutons d'action
+
+📝 CHECKLIST ÉTAPE 23:
+☐ Booking/Index.jsx créé
+☐ Liste des réservations fonctionnelle
+☐ Badges de statut colorés
+☐ Design responsive
+
+
+================================================================================
+✅ CHECKPOINT 3 - FRONTEND PRINCIPAL TERMINÉ
+================================================================================
+
+🎉 BRAVO ! Vous avez terminé la PARTIE 5 !
+
+CE QUE VOUS AVEZ ACCOMPLI:
+✓ Tailwind CSS personnalisé avec palette DJ
+✓ Page d'accueil moderne et attractive
+✓ Page liste des services complète
+✓ Page détail d'un service
+✓ Formulaire de réservation fonctionnel
+✓ Liste des réservations utilisateur
+
+PROGRESSION GLOBALE:
+✅ Parties 1-5 terminées (23/37 étapes - 62%)
+
+PROCHAINE PARTIE:
+PARTIE 6: Compléments frontend (Show, Dashboard, Payment)
+
+Temps passé: ~7-9 heures
+Temps restant: ~27-35 heures
+
+
+⏸️ PAUSE RECOMMANDÉE
+
+Testez bien tout ce que vous avez fait avant de continuer !
+Créez plusieurs réservations de test.
+
+
+================================================================================
+FIN DE LA PARTIE 5
+================================================================================
+
+La suite: GUIDE_PARTIE_6.txt (pages de détails et paiement) !

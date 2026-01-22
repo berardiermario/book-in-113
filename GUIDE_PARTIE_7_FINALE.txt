@@ -1,0 +1,1459 @@
+================================================================================
+GUIDE PARTIE 7 - STRIPE, EMAILS ET FINALISATION
+Étapes 31 à 37 (PARTIE FINALE)
+================================================================================
+
+📌 CONTINUATION DU GUIDE BOOK-IN-113
+
+Vous avez terminé la PARTIE 6 ! C'est la dernière ligne droite !
+Nous allons intégrer Stripe pour de vrai, configurer les emails automatiques,
+et finaliser le projet.
+
+OBJECTIF DE CETTE PARTIE:
+- Intégrer Stripe pour les paiements réels
+- Configurer les emails automatiques
+- Créer les templates d'emails
+- Optimiser et sécuriser
+- Préparer le déploiement
+
+
+================================================================================
+PARTIE 7: STRIPE, EMAILS ET FINALISATION (FINALE)
+================================================================================
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 31: INSTALLATION ET CONFIGURATION DE STRIPE                        ║
+║ Temps estimé: 20 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Stripe est la solution de paiement en ligne la plus utilisée au monde.
+
+ACTION 31.1: Installer Stripe pour PHP
+─────────────────────────────────────
+Dans le terminal:
+```
+composer require stripe/stripe-php
+```
+
+⏳ Installation en cours... (1-2 minutes)
+
+✓ Package installé
+
+ACTION 31.2: Créer un compte Stripe (si nécessaire)
+─────────────────────────────────────
+1. Allez sur: https://stripe.com
+2. Cliquez sur "Sign up" (Inscription)
+3. Créez un compte gratuit
+4. Activez le mode TEST (ne créez PAS encore de compte réel)
+
+⚠️ IMPORTANT: Utilisez le mode TEST pour le développement !
+
+ACTION 31.3: Récupérer les clés API Stripe
+─────────────────────────────────────
+1. Une fois connecté à Stripe Dashboard
+2. Cliquez sur "Developers" dans le menu
+3. Cliquez sur "API keys"
+4. Vous voyez 2 clés:
+   - Publishable key (pk_test_...)
+   - Secret key (sk_test_...)
+
+ACTION 31.4: Configurer les clés dans .env
+─────────────────────────────────────
+1. Ouvrez le fichier .env dans VS Code
+2. Ajoutez ces lignes à la fin:
+
+```env
+# Stripe Configuration
+STRIPE_KEY=pk_test_votre_cle_publique_ici
+STRIPE_SECRET=sk_test_votre_cle_secrete_ici
+STRIPE_WEBHOOK_SECRET=
+```
+
+⚠️ IMPORTANT: 
+- Remplacez "pk_test_votre_cle_publique_ici" par votre vraie clé publique
+- Remplacez "sk_test_votre_cle_secrete_ici" par votre vraie clé secrète
+- Laissez STRIPE_WEBHOOK_SECRET vide pour l'instant
+
+3. Sauvegarder (Ctrl+S)
+
+ACTION 31.5: Configurer Stripe dans config/services.php
+─────────────────────────────────────
+1. Ouvrez: config/services.php
+2. Ajoutez cette configuration avant la dernière accolade ] :
+
+```php
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook' => [
+            'secret' => env('STRIPE_WEBHOOK_SECRET'),
+        ],
+    ],
+```
+
+3. Sauvegarder (Ctrl+S)
+
+ACTION 31.6: Vider le cache de configuration
+─────────────────────────────────────
+```
+php artisan config:clear
+php artisan cache:clear
+```
+
+📝 CHECKLIST ÉTAPE 31:
+☐ Package stripe/stripe-php installé
+☐ Compte Stripe créé (mode TEST)
+☐ Clés API récupérées
+☐ .env configuré avec les clés
+☐ config/services.php mis à jour
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 32: INTÉGRATION STRIPE RÉELLE                                      ║
+║ Temps estimé: 30 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Remplaçons le paiement simulé par Stripe réel.
+
+ACTION 32.1: Modifier PaymentController.php
+─────────────────────────────────────
+1. Ouvrez: app/Http/Controllers/PaymentController.php
+2. Remplacez la fonction process() par:
+
+```php
+public function process(Booking $booking)
+{
+    // Vérifier que la réservation appartient à l'utilisateur
+    if ($booking->user_id !== auth()->id()) {
+        abort(403, 'Accès non autorisé');
+    }
+
+    // Vérifier que la réservation n'est pas déjà payée
+    if ($booking->status === 'confirmed' || $booking->status === 'completed') {
+        return redirect()->route('bookings.show', $booking)
+            ->with('info', 'Cette réservation a déjà été payée.');
+    }
+
+    try {
+        // Initialiser Stripe
+        \Stripe\Stripe::setApiKey(config('services.stripe.secret'));
+
+        // Créer une session de paiement Stripe
+        $session = \Stripe\Checkout\Session::create([
+            'payment_method_types' => ['card'],
+            'line_items' => [[
+                'price_data' => [
+                    'currency' => 'eur',
+                    'product_data' => [
+                        'name' => $booking->service->name,
+                        'description' => 'Réservation pour le ' . $booking->event_date->format('d/m/Y') . ' - ' . $booking->venue_name,
+                    ],
+                    'unit_amount' => $booking->total_price * 100, // Stripe utilise les centimes
+                ],
+                'quantity' => 1,
+            ]],
+            'mode' => 'payment',
+            'success_url' => route('bookings.payment.success', $booking->id),
+            'cancel_url' => route('bookings.payment.cancel', $booking->id),
+            'customer_email' => auth()->user()->email,
+            'metadata' => [
+                'booking_id' => $booking->id,
+                'user_id' => auth()->id(),
+            ],
+        ]);
+
+        // Créer ou mettre à jour l'entrée de paiement
+        Payment::updateOrCreate(
+            ['booking_id' => $booking->id],
+            [
+                'amount' => $booking->total_price,
+                'status' => 'pending',
+                'payment_method' => 'card',
+                'transaction_id' => $session->id,
+            ]
+        );
+
+        // Rediriger vers Stripe Checkout
+        return redirect($session->url);
+
+    } catch (\Exception $e) {
+        // En cas d'erreur
+        return back()->withErrors([
+            'error' => 'Erreur lors de la création de la session de paiement: ' . $e->getMessage()
+        ]);
+    }
+}
+```
+
+ACTION 32.2: Sauvegarder (Ctrl+S)
+
+ACTION 32.3: Modifier la fonction success()
+─────────────────────────────────────
+Dans le même fichier, remplacez la fonction success() par:
+
+```php
+public function success(Booking $booking)
+{
+    // Vérifier que la réservation appartient à l'utilisateur
+    if ($booking->user_id !== auth()->id()) {
+        abort(403, 'Accès non autorisé');
+    }
+
+    // Vérifier que le paiement existe
+    if (!$booking->payment) {
+        return redirect()->route('bookings.show', $booking)
+            ->with('error', 'Aucun paiement trouvé pour cette réservation.');
+    }
+
+    // Mettre à jour le statut du paiement et de la réservation
+    $booking->payment->update([
+        'status' => 'completed',
+        'paid_at' => now()
+    ]);
+
+    $booking->update(['status' => 'confirmed']);
+
+    return inertia('Payment/Success', [
+        'booking' => $booking->load(['service', 'payment'])
+    ]);
+}
+```
+
+ACTION 32.4: Sauvegarder (Ctrl+S)
+
+ACTION 32.5: Installer le package JavaScript Stripe
+─────────────────────────────────────
+Dans le terminal:
+```
+npm install @stripe/stripe-js
+```
+
+⏳ Installation... (30 secondes)
+
+ACTION 32.6: Modifier Payment/Checkout.jsx
+─────────────────────────────────────
+1. Ouvrez: resources/js/Pages/Payment/Checkout.jsx
+2. Remplacez la section des imports au début par:
+
+```jsx
+import { Head, useForm, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { useState } from 'react';
+```
+
+3. Dans le formulaire, supprimez complètement ce bloc:
+```jsx
+{/* Simulateur de formulaire CB */}
+{paymentMethod === 'card' && (
+    <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+        ...tout le bloc...
+    </div>
+)}
+```
+
+4. Remplacez-le par:
+
+```jsx
+{/* Message Stripe */}
+{paymentMethod === 'card' && (
+    <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+        <div className="flex items-start">
+            <span className="text-2xl mr-3">ℹ️</span>
+            <div>
+                <h4 className="font-semibold text-blue-900 mb-1">
+                    Paiement sécurisé par Stripe
+                </h4>
+                <p className="text-sm text-blue-800">
+                    En cliquant sur "Payer", vous serez redirigé vers Stripe 
+                    pour finaliser votre paiement en toute sécurité.
+                </p>
+                <p className="text-xs text-blue-700 mt-2">
+                    💳 Cartes acceptées: Visa, Mastercard, American Express
+                </p>
+            </div>
+        </div>
+    </div>
+)}
+```
+
+ACTION 32.7: Sauvegarder (Ctrl+S)
+
+ACTION 32.8: Tester le paiement réel
+─────────────────────────────────────
+1. Assurez-vous que les serveurs tournent
+2. Créez une nouvelle réservation
+3. Arrivé à la page de paiement, cliquez sur "Payer"
+
+✓ VOUS ÊTES REDIRIGÉ VERS STRIPE CHECKOUT !
+
+4. Utilisez ces cartes de test Stripe:
+   - Numéro: 4242 4242 4242 4242
+   - Date: n'importe quelle date future (ex: 12/34)
+   - CVC: n'importe quel 3 chiffres (ex: 123)
+   - Nom: votre nom
+
+5. Cliquez sur "Pay"
+
+✓ SUCCÈS: Redirection vers la page de succès !
+
+ACTION 32.9: Vérifier dans Stripe Dashboard
+─────────────────────────────────────
+1. Allez sur: https://dashboard.stripe.com/test/payments
+2. Vous devez voir votre paiement de test !
+
+📝 CHECKLIST ÉTAPE 32:
+☐ PaymentController modifié
+☐ @stripe/stripe-js installé
+☐ Checkout.jsx modifié
+☐ Paiement test réussi
+☐ Paiement visible dans Stripe Dashboard
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 33: WEBHOOKS STRIPE (OPTIONNEL MAIS RECOMMANDÉ)                    ║
+║ Temps estimé: 25 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Les webhooks permettent à Stripe de notifier votre application quand un paiement
+est complété, annulé, etc.
+
+ACTION 33.1: Créer le contrôleur Webhook
+─────────────────────────────────────
+```
+php artisan make:controller StripeWebhookController
+```
+
+ACTION 33.2: Éditer StripeWebhookController
+─────────────────────────────────────
+1. Ouvrez: app/Http/Controllers/StripeWebhookController.php
+2. Remplacez TOUT par:
+
+```php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Payment;
+use Illuminate\Http\Request;
+use Stripe\Webhook;
+use Stripe\Exception\SignatureVerificationException;
+
+class StripeWebhookController extends Controller
+{
+    public function handle(Request $request)
+    {
+        $payload = $request->getContent();
+        $sigHeader = $request->header('Stripe-Signature');
+        $webhookSecret = config('services.stripe.webhook.secret');
+
+        if (!$webhookSecret) {
+            return response()->json(['error' => 'Webhook secret not configured'], 400);
+        }
+
+        try {
+            // Vérifier la signature du webhook
+            $event = Webhook::constructEvent(
+                $payload,
+                $sigHeader,
+                $webhookSecret
+            );
+        } catch (SignatureVerificationException $e) {
+            return response()->json(['error' => 'Invalid signature'], 400);
+        }
+
+        // Gérer les différents types d'événements
+        switch ($event->type) {
+            case 'checkout.session.completed':
+                $this->handleCheckoutCompleted($event->data->object);
+                break;
+
+            case 'payment_intent.succeeded':
+                $this->handlePaymentSucceeded($event->data->object);
+                break;
+
+            case 'payment_intent.payment_failed':
+                $this->handlePaymentFailed($event->data->object);
+                break;
+
+            default:
+                // Événement non géré
+                break;
+        }
+
+        return response()->json(['status' => 'success']);
+    }
+
+    private function handleCheckoutCompleted($session)
+    {
+        $bookingId = $session->metadata->booking_id ?? null;
+
+        if ($bookingId) {
+            $booking = Booking::find($bookingId);
+
+            if ($booking) {
+                // Mettre à jour le paiement
+                $payment = Payment::where('booking_id', $booking->id)->first();
+                
+                if ($payment) {
+                    $payment->update([
+                        'status' => 'completed',
+                        'paid_at' => now(),
+                        'transaction_id' => $session->payment_intent ?? $session->id,
+                    ]);
+                }
+
+                // Mettre à jour la réservation
+                $booking->update(['status' => 'confirmed']);
+
+                // TODO: Envoyer un email de confirmation (Étape 36)
+            }
+        }
+    }
+
+    private function handlePaymentSucceeded($paymentIntent)
+    {
+        // Logique additionnelle si nécessaire
+    }
+
+    private function handlePaymentFailed($paymentIntent)
+    {
+        // Gérer les échecs de paiement
+        $bookingId = $paymentIntent->metadata->booking_id ?? null;
+
+        if ($bookingId) {
+            $payment = Payment::where('booking_id', $bookingId)->first();
+            
+            if ($payment) {
+                $payment->update(['status' => 'failed']);
+            }
+        }
+    }
+}
+```
+
+ACTION 33.3: Sauvegarder (Ctrl+S)
+
+ACTION 33.4: Ajouter la route webhook
+─────────────────────────────────────
+1. Ouvrez: routes/web.php
+2. Ajoutez AVANT require __DIR__.'/auth.php'; :
+
+```php
+// Webhook Stripe (doit être en dehors du middleware auth)
+Route::post('/stripe/webhook', [App\Http\Controllers\StripeWebhookController::class, 'handle'])
+    ->name('stripe.webhook');
+```
+
+ACTION 33.5: Exclure la route du CSRF
+─────────────────────────────────────
+1. Ouvrez: app/Http/Middleware/VerifyCsrfToken.php
+2. Modifiez la propriété $except:
+
+```php
+protected $except = [
+    'stripe/webhook',
+];
+```
+
+ACTION 33.6: Sauvegarder (Ctrl+S)
+
+ACTION 33.7: Configurer le webhook dans Stripe (En production)
+─────────────────────────────────────
+⚠️ Cette étape est pour PLUS TARD, quand vous déployez en production.
+
+En développement local, vous pouvez utiliser Stripe CLI:
+1. Téléchargez Stripe CLI: https://stripe.com/docs/stripe-cli
+2. Connectez-vous: stripe login
+3. Écoutez les webhooks: stripe listen --forward-to localhost:8000/stripe/webhook
+
+Mais pour l'instant, ce n'est pas nécessaire.
+
+📝 CHECKLIST ÉTAPE 33:
+☐ StripeWebhookController créé
+☐ Route webhook ajoutée
+☐ CSRF exception configurée
+☐ Webhook prêt (sera configuré en production)
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 34: CONFIGURATION DES EMAILS                                       ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Configurons l'envoi d'emails automatiques.
+
+ACTION 34.1: Choisir un service d'email
+─────────────────────────────────────
+Pour le développement, nous utiliserons Mailtrap (gratuit).
+Pour la production, vous utiliserez un vrai service SMTP.
+
+Options pour la production:
+- Mailgun (recommandé, gratuit jusqu'à 5000 emails/mois)
+- SendGrid
+- Amazon SES
+- Brevo (ex-Sendinblue)
+
+ACTION 34.2: Créer un compte Mailtrap
+─────────────────────────────────────
+1. Allez sur: https://mailtrap.io
+2. Créez un compte gratuit
+3. Vérifiez votre email
+
+ACTION 34.3: Récupérer les identifiants SMTP
+─────────────────────────────────────
+1. Une fois connecté à Mailtrap
+2. Cliquez sur "Email Testing" → "Inboxes"
+3. Cliquez sur votre inbox (ou créez-en un)
+4. Onglet "SMTP Settings"
+5. Sélectionnez "Laravel 9+" dans le dropdown
+6. Copiez les informations
+
+ACTION 34.4: Configurer .env
+─────────────────────────────────────
+1. Ouvrez le fichier .env
+2. Modifiez la section MAIL:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=votre_username_mailtrap
+MAIL_PASSWORD=votre_password_mailtrap
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@bookin113.com"
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+⚠️ IMPORTANT: Remplacez username et password par vos vraies valeurs Mailtrap
+
+ACTION 34.5: Sauvegarder (Ctrl+S)
+
+ACTION 34.6: Vider le cache
+─────────────────────────────────────
+```
+php artisan config:clear
+php artisan cache:clear
+```
+
+ACTION 34.7: Tester l'envoi d'email
+─────────────────────────────────────
+Dans le terminal:
+```
+php artisan tinker
+```
+
+Puis tapez:
+```php
+Mail::raw('Test email from Book-in-113', function($message) {
+    $message->to('test@example.com')->subject('Test');
+});
+```
+
+Tapez: exit
+
+ACTION 34.8: Vérifier dans Mailtrap
+─────────────────────────────────────
+1. Retournez sur Mailtrap
+2. Inbox → Messages
+3. Vous devez voir l'email de test !
+
+✓ SMTP configuré correctement !
+
+📝 CHECKLIST ÉTAPE 34:
+☐ Compte Mailtrap créé
+☐ Identifiants SMTP récupérés
+☐ .env configuré
+☐ Email de test envoyé
+☐ Email reçu dans Mailtrap
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 35: CRÉATION DES TEMPLATES D'EMAILS                                ║
+║ Temps estimé: 30 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Créons de beaux emails pour les confirmations de réservation.
+
+ACTION 35.1: Créer le Mailable BookingConfirmed
+─────────────────────────────────────
+```
+php artisan make:mail BookingConfirmed
+```
+
+✓ Fichier créé: app/Mail/BookingConfirmed.php
+
+ACTION 35.2: Éditer BookingConfirmed.php
+─────────────────────────────────────
+1. Ouvrez: app/Mail/BookingConfirmed.php
+2. Remplacez TOUT par:
+
+```php
+<?php
+
+namespace App\Mail;
+
+use App\Models\Booking;
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\SerializesModels;
+
+class BookingConfirmed extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    public $booking;
+
+    public function __construct(Booking $booking)
+    {
+        $this->booking = $booking;
+    }
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            subject: 'Confirmation de votre réservation #' . $this->booking->id,
+        );
+    }
+
+    public function content(): Content
+    {
+        return new Content(
+            markdown: 'emails.booking.confirmed',
+        );
+    }
+
+    public function attachments(): array
+    {
+        return [];
+    }
+}
+```
+
+ACTION 35.3: Sauvegarder (Ctrl+S)
+
+ACTION 35.4: Créer le dossier pour les templates
+─────────────────────────────────────
+1. Dans resources/views
+2. Créez le dossier: emails
+3. Dans emails, créez le dossier: booking
+
+ACTION 35.5: Créer le template confirmed.blade.php
+─────────────────────────────────────
+1. Dans resources/views/emails/booking
+2. Créez le fichier: confirmed.blade.php
+3. Ajoutez ce contenu:
+
+```blade
+@component('mail::message')
+# 🎉 Réservation Confirmée !
+
+Bonjour **{{ $booking->user->name }}**,
+
+Nous avons le plaisir de confirmer votre réservation pour **{{ $booking->service->name }}**.
+
+## 📋 Détails de votre réservation
+
+@component('mail::panel')
+**Numéro de réservation:** #{{ $booking->id }}
+
+**Date de l'événement:** {{ $booking->event_date->format('d/m/Y') }}
+
+**Horaires:** {{ $booking->start_time }} - {{ $booking->end_time }}
+
+**Lieu:** {{ $booking->venue_name }}
+{{ $booking->venue_address }}
+
+**Type d'événement:** {{ ucfirst($booking->event_type) }}
+
+**Nombre d'invités:** {{ $booking->expected_guests }} personnes
+@endcomponent
+
+## 💳 Paiement
+
+@if($booking->payment && $booking->payment->status === 'completed')
+✅ Paiement confirmé: **{{ $booking->total_price }}€**
+
+Date du paiement: {{ $booking->payment->paid_at->format('d/m/Y à H:i') }}
+@else
+⏳ En attente de paiement: **{{ $booking->total_price }}€**
+@endif
+
+## 🎵 Prochaines étapes
+
+1. **Envoyez-nous votre playlist** - Partagez vos titres préférés pour que nous préparions l'ambiance parfaite
+2. **Coordonnez les détails** - Nous vous contacterons quelques jours avant l'événement pour finaliser les derniers détails
+3. **Profitez de votre événement** - Nous nous occupons de tout le reste !
+
+@if($booking->special_requests)
+## 💬 Vos demandes spéciales
+
+{{ $booking->special_requests }}
+@endif
+
+## 📞 Besoin d'aide ?
+
+Notre équipe est à votre disposition pour toute question.
+
+**Email:** contact@bookin113.com
+**Téléphone:** +596 696 XX XX XX
+
+@component('mail::button', ['url' => route('bookings.show', $booking->id)])
+Voir ma réservation
+@endcomponent
+
+Merci de votre confiance !
+
+L'équipe Book-in-113
+
+---
+
+*Cet email confirme votre réservation #{{ $booking->id }}. Pour toute modification, merci de nous contacter directement.*
+@endcomponent
+```
+
+ACTION 35.6: Sauvegarder (Ctrl+S)
+
+ACTION 35.7: Créer le Mailable PaymentReceived
+─────────────────────────────────────
+```
+php artisan make:mail PaymentReceived
+```
+
+ACTION 35.8: Éditer PaymentReceived.php
+─────────────────────────────────────
+1. Ouvrez: app/Mail/PaymentReceived.php
+2. Remplacez par:
+
+```php
+<?php
+
+namespace App\Mail;
+
+use App\Models\Booking;
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\SerializesModels;
+
+class PaymentReceived extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    public $booking;
+
+    public function __construct(Booking $booking)
+    {
+        $this->booking = $booking;
+    }
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            subject: 'Paiement reçu - Réservation #' . $this->booking->id,
+        );
+    }
+
+    public function content(): Content
+    {
+        return new Content(
+            markdown: 'emails.booking.payment-received',
+        );
+    }
+
+    public function attachments(): array
+    {
+        return [];
+    }
+}
+```
+
+ACTION 35.9: Créer payment-received.blade.php
+─────────────────────────────────────
+1. Dans resources/views/emails/booking
+2. Créez: payment-received.blade.php
+3. Ajoutez:
+
+```blade
+@component('mail::message')
+# 💳 Paiement Confirmé
+
+Bonjour **{{ $booking->user->name }}**,
+
+Nous avons bien reçu votre paiement de **{{ $booking->total_price }}€** pour votre réservation.
+
+## 📋 Récapitulatif
+
+@component('mail::panel')
+**Numéro de réservation:** #{{ $booking->id }}
+
+**Prestation:** {{ $booking->service->name }}
+
+**Date:** {{ $booking->event_date->format('d/m/Y') }}
+
+**Montant payé:** {{ $booking->total_price }}€
+
+**Date du paiement:** {{ $booking->payment->paid_at->format('d/m/Y à H:i') }}
+
+**Référence transaction:** {{ $booking->payment->transaction_id }}
+@endcomponent
+
+Votre réservation est maintenant **confirmée** et vous recevrez prochainement toutes les informations nécessaires pour votre événement.
+
+@component('mail::button', ['url' => route('bookings.show', $booking->id)])
+Voir ma réservation
+@endcomponent
+
+Merci de votre confiance !
+
+L'équipe Book-in-113
+
+---
+
+*Conservez cet email comme preuve de paiement.*
+@endcomponent
+```
+
+ACTION 35.10: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 35:
+☐ BookingConfirmed.php créé
+☐ PaymentReceived.php créé
+☐ confirmed.blade.php créé
+☐ payment-received.blade.php créé
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 36: ENVOI AUTOMATIQUE DES EMAILS                                   ║
+║ Temps estimé: 20 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Envoyons les emails automatiquement aux bons moments.
+
+ACTION 36.1: Modifier PaymentController pour envoyer les emails
+─────────────────────────────────────
+1. Ouvrez: app/Http/Controllers/PaymentController.php
+2. Ajoutez en haut avec les autres use:
+
+```php
+use App\Mail\BookingConfirmed;
+use App\Mail\PaymentReceived;
+use Illuminate\Support\Facades\Mail;
+```
+
+3. Modifiez la fonction success():
+
+```php
+public function success(Booking $booking)
+{
+    // Vérifier que la réservation appartient à l'utilisateur
+    if ($booking->user_id !== auth()->id()) {
+        abort(403, 'Accès non autorisé');
+    }
+
+    // Vérifier que le paiement existe
+    if (!$booking->payment) {
+        return redirect()->route('bookings.show', $booking)
+            ->with('error', 'Aucun paiement trouvé pour cette réservation.');
+    }
+
+    // Mettre à jour le statut du paiement et de la réservation
+    $booking->payment->update([
+        'status' => 'completed',
+        'paid_at' => now()
+    ]);
+
+    $booking->update(['status' => 'confirmed']);
+
+    // Charger les relations
+    $booking->load(['service', 'payment', 'user']);
+
+    // Envoyer les emails
+    try {
+        Mail::to($booking->user->email)->send(new PaymentReceived($booking));
+        Mail::to($booking->user->email)->send(new BookingConfirmed($booking));
+    } catch (\Exception $e) {
+        // Log l'erreur mais ne bloque pas le flux
+        \Log::error('Erreur envoi email: ' . $e->getMessage());
+    }
+
+    return inertia('Payment/Success', [
+        'booking' => $booking
+    ]);
+}
+```
+
+ACTION 36.2: Sauvegarder (Ctrl+S)
+
+ACTION 36.3: Modifier StripeWebhookController
+─────────────────────────────────────
+1. Ouvrez: app/Http/Controllers/StripeWebhookController.php
+2. Ajoutez en haut:
+
+```php
+use App\Mail\BookingConfirmed;
+use App\Mail\PaymentReceived;
+use Illuminate\Support\Facades\Mail;
+```
+
+3. Dans la fonction handleCheckoutCompleted(), remplacez le commentaire TODO par:
+
+```php
+                // Envoyer les emails de confirmation
+                try {
+                    $booking->load(['service', 'payment', 'user']);
+                    Mail::to($booking->user->email)->send(new PaymentReceived($booking));
+                    Mail::to($booking->user->email)->send(new BookingConfirmed($booking));
+                } catch (\Exception $e) {
+                    \Log::error('Erreur envoi email webhook: ' . $e->getMessage());
+                }
+```
+
+ACTION 36.4: Sauvegarder (Ctrl+S)
+
+ACTION 36.5: Tester l'envoi d'emails
+─────────────────────────────────────
+1. Créez une nouvelle réservation
+2. Effectuez le paiement (carte test Stripe)
+3. Arrivez sur la page de succès
+
+ACTION 36.6: Vérifier dans Mailtrap
+─────────────────────────────────────
+1. Allez sur Mailtrap
+2. Vous devez voir 2 nouveaux emails:
+   - "Paiement reçu"
+   - "Confirmation de votre réservation"
+3. Cliquez sur chaque email pour voir le rendu
+
+✓ MAGNIFIQUE ! Les emails sont bien formatés !
+
+📝 CHECKLIST ÉTAPE 36:
+☐ PaymentController modifié
+☐ StripeWebhookController modifié
+☐ Emails envoyés automatiquement
+☐ 2 emails reçus dans Mailtrap
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 37: OPTIMISATION, SÉCURITÉ ET TESTS FINAUX                         ║
+║ Temps estimé: 25 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Finalisons le projet avec les optimisations et vérifications finales.
+
+ACTION 37.1: Optimiser les requêtes (Eager Loading)
+─────────────────────────────────────
+1. Ouvrez: app/Http/Controllers/BookingController.php
+2. Dans la fonction index(), modifiez:
+
+```php
+public function index()
+{
+    $bookings = auth()->user()
+        ->bookings()
+        ->with(['service', 'payment']) // Eager loading
+        ->orderBy('event_date', 'desc')
+        ->get();
+
+    return Inertia::render('Booking/Index', [
+        'bookings' => $bookings
+    ]);
+}
+```
+
+ACTION 37.2: Ajouter la validation des dates
+─────────────────────────────────────
+Dans BookingController, fonction store(), ajoutez après la validation:
+
+```php
+        // Vérifier que la date n'est pas déjà réservée
+        $existingBooking = Booking::where('service_id', $validated['service_id'])
+            ->where('event_date', $validated['event_date'])
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->exists();
+
+        if ($existingBooking) {
+            return back()->withErrors([
+                'event_date' => 'Cette date est déjà réservée pour ce service.'
+            ])->withInput();
+        }
+```
+
+ACTION 37.3: Créer un fichier .env.example
+─────────────────────────────────────
+1. Copiez le fichier .env
+2. Renommez la copie en .env.example
+3. Remplacez toutes les valeurs sensibles par des exemples:
+
+```env
+APP_NAME="Book-in-113"
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=book_in_113
+DB_USERNAME=root
+DB_PASSWORD=
+
+MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_mailtrap_username
+MAIL_PASSWORD=your_mailtrap_password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="noreply@bookin113.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+STRIPE_KEY=pk_test_your_stripe_publishable_key
+STRIPE_SECRET=sk_test_your_stripe_secret_key
+STRIPE_WEBHOOK_SECRET=
+```
+
+ACTION 37.4: Créer un fichier README.md
+─────────────────────────────────────
+1. À la racine du projet, créez: README.md
+2. Ajoutez:
+
+```markdown
+# Book-in-113 - Plateforme de Réservation DJ
+
+Site web moderne de réservation de prestations DJ en Martinique.
+
+## Technologies
+
+- **Backend:** Laravel 11
+- **Frontend:** React 18 + Inertia.js
+- **Authentification:** Laravel Breeze
+- **Admin:** Filament 3
+- **Paiement:** Stripe
+- **Styling:** Tailwind CSS
+- **Base de données:** MySQL
+
+## Installation
+
+1. Cloner le repository
+```bash
+git clone [url]
+cd book-in-113
+```
+
+2. Installer les dépendances
+```bash
+composer install
+npm install
+```
+
+3. Configurer l'environnement
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+4. Configurer la base de données dans .env
+
+5. Migrer et seeder la base de données
+```bash
+php artisan migrate --seed
+```
+
+6. Créer un utilisateur admin Filament
+```bash
+php artisan make:filament-user
+```
+
+7. Lancer les serveurs
+```bash
+# Terminal 1
+npm run dev
+
+# Terminal 2
+php artisan serve
+```
+
+8. Accéder à l'application
+- Site: http://localhost:8000
+- Admin: http://localhost:8000/admin
+
+## Fonctionnalités
+
+✅ Catalogue de services DJ
+✅ Système de réservation en ligne
+✅ Paiement sécurisé par Stripe
+✅ Gestion des réservations utilisateur
+✅ Panel d'administration complet
+✅ Emails de confirmation automatiques
+✅ Design responsive moderne
+
+## Configuration Stripe
+
+1. Créer un compte sur https://stripe.com
+2. Récupérer les clés API (mode test)
+3. Ajouter dans .env:
+```
+STRIPE_KEY=pk_test_...
+STRIPE_SECRET=sk_test_...
+```
+
+## Configuration Email
+
+Pour le développement, utiliser Mailtrap:
+1. Créer un compte sur https://mailtrap.io
+2. Configurer les identifiants dans .env
+
+## Tests
+
+Cartes de test Stripe:
+- Succès: 4242 4242 4242 4242
+- Échec: 4000 0000 0000 0002
+
+## License
+
+Projet personnel - Tous droits réservés
+```
+
+ACTION 37.5: Créer un .gitignore complet
+─────────────────────────────────────
+Vérifiez que .gitignore contient au minimum:
+
+```
+/node_modules
+/public/hot
+/public/storage
+/storage/*.key
+/vendor
+.env
+.env.backup
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/.idea
+/.vscode
+```
+
+ACTION 37.6: Tests finaux complets
+─────────────────────────────────────
+
+CHECKLIST DE TEST FINAL:
+
+1. Navigation publique:
+   ☐ Page d'accueil s'affiche
+   ☐ Liste des services accessible
+   ☐ Détail d'un service fonctionne
+   ☐ Footer et navigation ok
+
+2. Authentification:
+   ☐ Inscription fonctionne
+   ☐ Connexion fonctionne
+   ☐ Déconnexion fonctionne
+   ☐ Mot de passe oublié fonctionne
+
+3. Réservations:
+   ☐ Formulaire de réservation complet
+   ☐ Validation des champs ok
+   ☐ Création de réservation ok
+   ☐ Liste des réservations affichée
+   ☐ Détail réservation complet
+
+4. Paiement Stripe:
+   ☐ Redirection vers Stripe ok
+   ☐ Paiement test réussi
+   ☐ Retour sur page succès
+   ☐ Statut mis à jour
+   ☐ Paiement visible dans Stripe Dashboard
+
+5. Emails:
+   ☐ Email de paiement reçu
+   ☐ Email de confirmation reçu
+   ☐ Emails bien formatés
+   ☐ Liens fonctionnels dans les emails
+
+6. Administration Filament:
+   ☐ Connexion admin ok
+   ☐ Gestion des services
+   ☐ Gestion des réservations
+   ☐ Gestion des paiements
+   ☐ Dashboard admin fonctionnel
+
+7. Responsive:
+   ☐ Site mobile ok
+   ☐ Site tablette ok
+   ☐ Site desktop ok
+
+ACTION 37.7: Optimiser pour la production (si déploiement)
+─────────────────────────────────────
+```
+# Optimiser l'autoloader
+composer install --optimize-autoloader --no-dev
+
+# Mettre en cache la configuration
+php artisan config:cache
+
+# Mettre en cache les routes
+php artisan route:cache
+
+# Mettre en cache les views
+php artisan view:cache
+
+# Compiler les assets pour production
+npm run build
+```
+
+⚠️ IMPORTANT: Ne faites cela que pour la production, pas en développement !
+
+ACTION 37.8: Commiter tout votre travail
+─────────────────────────────────────
+```
+git add .
+git commit -m "Projet Book-in-113 complet avec Stripe et emails"
+```
+
+📝 CHECKLIST ÉTAPE 37:
+☐ Optimisations appliquées
+☐ Validation améliorée
+☐ .env.example créé
+☐ README.md créé
+☐ .gitignore vérifié
+☐ Tests finaux passés
+☐ Commit final effectué
+
+
+================================================================================
+🎊 FÉLICITATIONS ! PROJET TERMINÉ ! 🎊
+================================================================================
+
+🏆 VOUS AVEZ ACCOMPLI UN PROJET COMPLET !
+
+RÉCAPITULATIF DU PROJET BOOK-IN-113:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ BACKEND (Laravel 11)
+   • 3 modèles avec relations (Service, Booking, Payment)
+   • 4 contrôleurs (Service, Booking, Payment, StripeWebhook)
+   • Authentification complète (Breeze)
+   • API Stripe intégrée
+   • Système d'emails automatiques
+
+✅ FRONTEND (React 18)
+   • 10 pages React complètes
+   • Design moderne avec Tailwind CSS
+   • Navigation fluide avec Inertia.js
+   • Responsive sur tous les appareils
+
+✅ ADMINISTRATION (Filament 3)
+   • Panel admin complet
+   • Gestion des services
+   • Gestion des réservations
+   • Gestion des paiements
+   • Dashboard avec statistiques
+
+✅ PAIEMENT (Stripe)
+   • Intégration Stripe Checkout
+   • Cartes de test fonctionnelles
+   • Webhooks configurés
+   • Confirmations automatiques
+
+✅ EMAILS (SMTP)
+   • Configuration Mailtrap
+   • 2 templates d'emails
+   • Envoi automatique
+   • Design professionnel
+
+✅ DONNÉES
+   • 6 services DJ pré-configurés
+   • Seeders fonctionnels
+   • Base de données optimisée
+
+
+STATISTIQUES DU PROJET:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 Étapes complétées: 37/37 (100%)
+⏱️ Temps total estimé: 36-46 heures
+📁 Fichiers créés: 50+
+💻 Lignes de code: 5000+
+🎨 Pages React: 10
+📧 Templates email: 2
+🗄️ Tables BDD: 6
+
+
+CE QUE VOUS AVEZ APPRIS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ Installation et configuration de Laravel
+✓ Création de modèles et migrations
+✓ Relations Eloquent (hasMany, belongsTo, hasOne)
+✓ Contrôleurs et routes
+✓ Validation des données
+✓ Installation et utilisation de Breeze
+✓ Développement React avec Inertia.js
+✓ Styling avec Tailwind CSS
+✓ Installation et configuration de Filament
+✓ Intégration de Stripe
+✓ Gestion des webhooks
+✓ Configuration SMTP
+✓ Création de Mailables
+✓ Templates Blade pour emails
+✓ Optimisation des requêtes
+✓ Git et versioning
+✓ Déploiement (bases)
+
+
+PROCHAINES ÉTAPES POSSIBLES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 DÉPLOIEMENT
+   • Choisir un hébergeur (Laravel Forge, Heroku, DigitalOcean)
+   • Configurer un nom de domaine
+   • Passer Stripe en mode production
+   • Configurer un vrai serveur SMTP (Mailgun, SendGrid)
+   • Mettre en place les sauvegardes
+
+🎨 AMÉLIORATIONS UI/UX
+   • Ajouter des animations
+   • Améliorer le responsive
+   • Ajouter un mode sombre
+   • Optimiser les images
+   • Progressive Web App (PWA)
+
+⚡ FONCTIONNALITÉS SUPPLÉMENTAIRES
+   • Système de notation/avis
+   • Chat en direct avec le DJ
+   • Upload de photos d'événement
+   • Partage sur réseaux sociaux
+   • Calendrier interactif des disponibilités
+   • Système de remise/codes promo
+   • Multi-langues (FR/EN)
+
+🔒 SÉCURITÉ
+   • Rate limiting
+   • Two-Factor Authentication
+   • CAPTCHA sur les formulaires
+   • Logs détaillés
+   • Monitoring (Sentry, Bugsnag)
+
+📊 ANALYTICS
+   • Google Analytics
+   • Tableau de bord statistiques
+   • Rapports de vente
+   • Analyse des conversions
+
+✅ TESTS
+   • Tests unitaires (PHPUnit)
+   • Tests fonctionnels
+   • Tests d'intégration
+   • Tests end-to-end (Cypress)
+
+
+RESSOURCES UTILES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📚 Documentation:
+   • Laravel: https://laravel.com/docs
+   • React: https://react.dev
+   • Inertia: https://inertiajs.com
+   • Filament: https://filamentphp.com/docs
+   • Stripe: https://stripe.com/docs
+   • Tailwind: https://tailwindcss.com/docs
+
+🎓 Cours et Tutoriels:
+   • Laracasts: https://laracasts.com
+   • Laravel Daily: https://laraveldaily.com
+   • React Official Tutorial: https://react.dev/learn
+
+💬 Communautés:
+   • Laravel France: https://laravel.fr
+   • Discord Laravel: https://discord.gg/laravel
+   • Stack Overflow: https://stackoverflow.com
+
+🛠️ Outils utiles:
+   • Laravel Debugbar: Debug en développement
+   • Laravel Telescope: Monitoring
+   • Postman: Test des API
+
+
+HÉBERGEURS RECOMMANDÉS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🟢 FACILE (Recommandé pour débutants):
+   • Laravel Forge + DigitalOcean (22$/mois)
+   • Ploi.io (19$/mois)
+   • Cloudways (26$/mois)
+
+🟡 INTERMÉDIAIRE:
+   • Heroku (gratuit puis 7$/mois)
+   • Railway.app (5$/mois)
+   • Render.com (7$/mois)
+
+🔴 AVANCÉ:
+   • DigitalOcean Droplet (6$/mois) - Configuration manuelle
+   • AWS EC2 - Configuration manuelle
+   • VPS OVH - Configuration manuelle
+
+
+COÛTS MENSUELS ESTIMÉS (Production):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Minimum (petite échelle):
+• Hébergement: 10-20€/mois
+• Nom de domaine: 1€/mois
+• Email SMTP (Mailgun): Gratuit jusqu'à 5000 emails
+• Stripe: 0€ (commission 1.4% + 0.25€ par transaction)
+• TOTAL: ~15€/mois
+
+Professionnel (moyenne échelle):
+• Hébergement: 30-50€/mois
+• Nom de domaine: 1€/mois
+• Email SMTP: 10€/mois
+• Stripe: Commission uniquement
+• SSL: Gratuit (Let's Encrypt)
+• Monitoring: 10€/mois
+• TOTAL: ~50€/mois
+
+
+FÉLICITATIONS ! 
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Vous avez créé une application web complète et professionnelle !
+
+Ce projet démontre votre maîtrise de:
+✓ Développement fullstack
+✓ Architecture MVC
+✓ Gestion de base de données
+✓ Intégration de paiements
+✓ Envoi d'emails
+✓ Design responsive
+✓ Bonnes pratiques de développement
+
+Vous pouvez maintenant:
+• Ajouter ce projet à votre portfolio
+• Le déployer en ligne
+• L'utiliser comme base pour d'autres projets
+• Continuer à l'améliorer
+
+Bravo pour votre persévérance ! 🎉
+
+
+================================================================================
+FIN DU GUIDE COMPLET BOOK-IN-113
+================================================================================
+
+Merci d'avoir suivi ce guide jusqu'au bout !
+
+Si vous avez des questions ou besoin d'aide:
+- Consultez la documentation officielle
+- Rejoignez les communautés Laravel et React
+- N'hésitez pas à expérimenter et à personnaliser
+
+Bon courage pour la suite de vos projets ! 🚀
+
+---
+Guide créé avec ❤️ pour les développeurs en devenir

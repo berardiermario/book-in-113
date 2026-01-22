@@ -1,0 +1,1438 @@
+================================================================================
+GUIDE PARTIE 6 - COMPLÉMENTS FRONTEND ET PAIEMENT
+Étapes 24 à 30
+================================================================================
+
+📌 CONTINUATION DU GUIDE BOOK-IN-113
+
+Vous avez terminé la PARTIE 5 ! Maintenant nous allons compléter l'interface
+utilisateur et intégrer le système de paiement.
+
+OBJECTIF DE CETTE PARTIE:
+- Créer la page de détail d'une réservation
+- Améliorer le Dashboard utilisateur
+- Créer les pages de paiement
+- Intégrer Stripe (simulation puis réel)
+
+
+================================================================================
+PARTIE 6: COMPLÉMENTS FRONTEND ET SYSTÈME DE PAIEMENT
+================================================================================
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 24: PAGE DÉTAIL RÉSERVATION (BOOKING/SHOW.JSX)                     ║
+║ Temps estimé: 25 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Créons une page détaillée pour consulter une réservation.
+
+ACTION 24.1: Créer Show.jsx
+─────────────────────────────────────
+1. Dans le dossier Booking
+2. New File → "Show.jsx"
+3. Ajoutez ce contenu:
+
+```jsx
+import { Head, Link, useForm } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { useState } from 'react';
+
+export default function BookingShow({ auth, booking }) {
+    const [showCancelModal, setShowCancelModal] = useState(false);
+    
+    const { patch, processing } = useForm();
+
+    const handleCancel = () => {
+        if (confirm('Êtes-vous sûr de vouloir annuler cette réservation ?')) {
+            patch(route('bookings.cancel', booking.id));
+        }
+    };
+
+    // Fonction pour obtenir la couleur du badge selon le statut
+    const getStatusConfig = (status) => {
+        const configs = {
+            pending: {
+                badge: 'bg-yellow-100 text-yellow-800',
+                icon: '⏳',
+                label: 'En attente de paiement'
+            },
+            confirmed: {
+                badge: 'bg-green-100 text-green-800',
+                icon: '✅',
+                label: 'Confirmée'
+            },
+            cancelled: {
+                badge: 'bg-red-100 text-red-800',
+                icon: '❌',
+                label: 'Annulée'
+            },
+            completed: {
+                badge: 'bg-blue-100 text-blue-800',
+                icon: '🎉',
+                label: 'Terminée'
+            },
+        };
+        
+        return configs[status];
+    };
+
+    const statusConfig = getStatusConfig(booking.status);
+
+    // Formater la date
+    const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('fr-FR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    };
+
+    // Calculer les jours restants
+    const daysUntilEvent = () => {
+        const today = new Date();
+        const eventDate = new Date(booking.event_date);
+        const diffTime = eventDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays;
+    };
+
+    const daysLeft = daysUntilEvent();
+
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title={`Réservation #${booking.id}`} />
+
+            <div className="py-12">
+                <div className="max-w-5xl mx-auto sm:px-6 lg:px-8">
+                    {/* Breadcrumb */}
+                    <div className="mb-6">
+                        <div className="flex items-center space-x-2 text-sm text-gray-600">
+                            <Link href="/dashboard" className="hover:text-primary-600">Dashboard</Link>
+                            <span>/</span>
+                            <Link href="/bookings" className="hover:text-primary-600">Mes Réservations</Link>
+                            <span>/</span>
+                            <span className="text-gray-900">Réservation #{booking.id}</span>
+                        </div>
+                    </div>
+
+                    {/* En-tête avec statut */}
+                    <div className="bg-white rounded-lg shadow-sm mb-6 overflow-hidden">
+                        <div className="gradient-primary p-6 text-white">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="flex items-center space-x-3 mb-2">
+                                        <h1 className="text-3xl font-bold">
+                                            Réservation #{booking.id}
+                                        </h1>
+                                        <span className={`px-4 py-1 rounded-full text-sm font-semibold ${statusConfig.badge}`}>
+                                            {statusConfig.icon} {statusConfig.label}
+                                        </span>
+                                    </div>
+                                    <p className="text-white/90">{booking.service.name}</p>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-4xl font-bold">{booking.total_price}€</div>
+                                    {booking.status === 'pending' && (
+                                        <Link
+                                            href={route('bookings.payment', booking.id)}
+                                            className="mt-3 inline-block bg-white text-primary-600 px-6 py-2 rounded-lg font-semibold hover:bg-gray-100 transition"
+                                        >
+                                            Payer maintenant
+                                        </Link>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Compte à rebours */}
+                            {daysLeft > 0 && booking.status !== 'cancelled' && (
+                                <div className="mt-4 bg-white/10 backdrop-blur-sm rounded-lg p-4">
+                                    <div className="flex items-center justify-center space-x-2">
+                                        <span className="text-2xl">⏰</span>
+                                        <span className="text-lg">
+                                            <strong>{daysLeft}</strong> jour{daysLeft > 1 ? 's' : ''} avant votre événement
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="grid lg:grid-cols-3 gap-6">
+                        {/* Colonne principale */}
+                        <div className="lg:col-span-2 space-y-6">
+                            {/* Détails de l'événement */}
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-bold mb-6">📅 Détails de l'événement</h2>
+                                
+                                <div className="space-y-4">
+                                    <div className="flex items-start">
+                                        <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                                            <span className="text-2xl">📅</span>
+                                        </div>
+                                        <div>
+                                            <div className="font-semibold text-gray-900">Date</div>
+                                            <div className="text-gray-600">{formatDate(booking.event_date)}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start">
+                                        <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                                            <span className="text-2xl">⏰</span>
+                                        </div>
+                                        <div>
+                                            <div className="font-semibold text-gray-900">Horaires</div>
+                                            <div className="text-gray-600">
+                                                De {booking.start_time} à {booking.end_time}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start">
+                                        <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                                            <span className="text-2xl">🎉</span>
+                                        </div>
+                                        <div>
+                                            <div className="font-semibold text-gray-900">Type d'événement</div>
+                                            <div className="text-gray-600 capitalize">{booking.event_type}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start">
+                                        <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                                            <span className="text-2xl">📍</span>
+                                        </div>
+                                        <div>
+                                            <div className="font-semibold text-gray-900">Lieu</div>
+                                            <div className="text-gray-600">
+                                                <div className="font-medium">{booking.venue_name}</div>
+                                                <div className="text-sm">{booking.venue_address}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start">
+                                        <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                                            <span className="text-2xl">👥</span>
+                                        </div>
+                                        <div>
+                                            <div className="font-semibold text-gray-900">Nombre d'invités</div>
+                                            <div className="text-gray-600">{booking.expected_guests} personnes</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Prestation réservée */}
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-bold mb-6">🎵 Prestation réservée</h2>
+                                
+                                <div className="border rounded-lg p-4">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div>
+                                            <h3 className="text-lg font-bold text-gray-900">
+                                                {booking.service.name}
+                                            </h3>
+                                            <p className="text-gray-600 text-sm mt-1">
+                                                {booking.service.description}
+                                            </p>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className="text-2xl font-bold text-primary-600">
+                                                {booking.service.price}€
+                                            </div>
+                                            <div className="text-sm text-gray-500">
+                                                {booking.service.duration_hours}h
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Équipements inclus */}
+                                    {booking.service.features && booking.service.features.length > 0 && (
+                                        <div className="border-t pt-4">
+                                            <h4 className="font-semibold text-gray-900 mb-3 text-sm">
+                                                Équipements inclus:
+                                            </h4>
+                                            <div className="grid md:grid-cols-2 gap-2">
+                                                {booking.service.features.map((feature, idx) => (
+                                                    <div key={idx} className="flex items-start text-sm">
+                                                        <svg className="w-4 h-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                        </svg>
+                                                        <span className="text-gray-700">{feature}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Demandes spéciales */}
+                            {booking.special_requests && (
+                                <div className="bg-white rounded-lg shadow-sm p-6">
+                                    <h2 className="text-xl font-bold mb-4">💬 Demandes spéciales</h2>
+                                    <div className="bg-gray-50 rounded-lg p-4">
+                                        <p className="text-gray-700 whitespace-pre-line">
+                                            {booking.special_requests}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Colonne latérale */}
+                        <div className="space-y-6">
+                            {/* Récapitulatif paiement */}
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-bold mb-4">💳 Paiement</h2>
+                                
+                                {booking.payment ? (
+                                    <div className="space-y-3">
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-600">Statut:</span>
+                                            <span className={`font-semibold ${
+                                                booking.payment.status === 'completed' ? 'text-green-600' :
+                                                booking.payment.status === 'pending' ? 'text-yellow-600' :
+                                                'text-red-600'
+                                            }`}>
+                                                {booking.payment.status === 'completed' ? '✓ Payé' :
+                                                 booking.payment.status === 'pending' ? '⏳ En attente' :
+                                                 '✗ Échec'}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-600">Montant:</span>
+                                            <span className="font-semibold">{booking.payment.amount}€</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-600">Méthode:</span>
+                                            <span className="font-semibold capitalize">{booking.payment.payment_method}</span>
+                                        </div>
+                                        {booking.payment.paid_at && (
+                                            <div className="flex justify-between text-sm">
+                                                <span className="text-gray-600">Date de paiement:</span>
+                                                <span className="font-semibold">
+                                                    {new Date(booking.payment.paid_at).toLocaleDateString('fr-FR')}
+                                                </span>
+                                            </div>
+                                        )}
+                                        {booking.payment.transaction_id && (
+                                            <div className="text-xs text-gray-500 mt-2 pt-2 border-t">
+                                                Transaction: {booking.payment.transaction_id}
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="text-center py-4">
+                                        <p className="text-gray-600 mb-4">Aucun paiement enregistré</p>
+                                        {booking.status === 'pending' && (
+                                            <Link
+                                                href={route('bookings.payment', booking.id)}
+                                                className="btn-primary w-full"
+                                            >
+                                                Procéder au paiement
+                                            </Link>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Actions */}
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-bold mb-4">⚙️ Actions</h2>
+                                
+                                <div className="space-y-3">
+                                    <Link
+                                        href="/bookings"
+                                        className="block w-full text-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-semibold"
+                                    >
+                                        ← Retour à mes réservations
+                                    </Link>
+
+                                    {booking.status === 'pending' && (
+                                        <>
+                                            <Link
+                                                href={route('bookings.payment', booking.id)}
+                                                className="block w-full text-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-semibold"
+                                            >
+                                                💳 Payer maintenant
+                                            </Link>
+                                            
+                                            <button
+                                                onClick={handleCancel}
+                                                disabled={processing}
+                                                className="block w-full text-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-semibold disabled:opacity-50"
+                                            >
+                                                ❌ Annuler la réservation
+                                            </button>
+                                        </>
+                                    )}
+
+                                    {booking.status === 'confirmed' && daysLeft > 7 && (
+                                        <button
+                                            onClick={handleCancel}
+                                            disabled={processing}
+                                            className="block w-full text-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-semibold disabled:opacity-50"
+                                        >
+                                            ❌ Annuler la réservation
+                                        </button>
+                                    )}
+
+                                    <a
+                                        href="mailto:contact@bookin113.com"
+                                        className="block w-full text-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-semibold"
+                                    >
+                                        ✉️ Contacter le DJ
+                                    </a>
+                                </div>
+
+                                {booking.status === 'confirmed' && daysLeft <= 7 && (
+                                    <p className="text-xs text-gray-500 mt-4 text-center">
+                                        L'annulation n'est plus possible à moins de 7 jours de l'événement
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Informations de contact */}
+                            <div className="bg-primary-50 rounded-lg p-6">
+                                <h3 className="font-bold mb-3">📞 Besoin d'aide ?</h3>
+                                <p className="text-sm text-gray-700 mb-3">
+                                    Notre équipe est à votre disposition pour toute question.
+                                </p>
+                                <div className="space-y-2 text-sm">
+                                    <div>📧 contact@bookin113.com</div>
+                                    <div>📱 +596 696 XX XX XX</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 24.2: Sauvegarder (Ctrl+S)
+
+ACTION 24.3: Tester la page détail
+─────────────────────────────────────
+1. Allez sur: http://localhost:8000/bookings
+2. Cliquez sur "Voir les détails" sur une réservation
+
+✓ SUCCÈS: Vous voyez tous les détails avec:
+- Statut coloré
+- Compte à rebours
+- Toutes les informations
+- Actions contextuelles
+
+📝 CHECKLIST ÉTAPE 24:
+☐ Booking/Show.jsx créé
+☐ Page détail complète
+☐ Compte à rebours fonctionnel
+☐ Actions contextuelles selon le statut
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 25: AMÉLIORATION DU DASHBOARD                                      ║
+║ Temps estimé: 20 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Améliorons le Dashboard par défaut de Breeze.
+
+ACTION 25.1: Modifier Dashboard.jsx
+─────────────────────────────────────
+1. Ouvrez: resources/js/Pages/Dashboard.jsx
+2. Remplacez TOUT par:
+
+```jsx
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head, Link } from '@inertiajs/react';
+
+export default function Dashboard({ auth }) {
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title="Dashboard" />
+
+            <div className="py-12">
+                <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
+                    {/* Message de bienvenue */}
+                    <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
+                        <div className="p-6 gradient-primary text-white">
+                            <h1 className="text-3xl font-bold mb-2">
+                                Bienvenue, {auth.user.name} ! 👋
+                            </h1>
+                            <p className="text-white/90">
+                                Gérez vos réservations de prestations DJ en toute simplicité
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Actions rapides */}
+                    <div className="grid md:grid-cols-3 gap-6 mb-6">
+                        {/* Nouvelle réservation */}
+                        <Link
+                            href="/services"
+                            className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition group"
+                        >
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-14 h-14 bg-primary-100 rounded-lg flex items-center justify-center group-hover:bg-primary-200 transition">
+                                    <span className="text-3xl">➕</span>
+                                </div>
+                                <svg className="w-6 h-6 text-gray-400 group-hover:text-primary-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2">
+                                Nouvelle Réservation
+                            </h3>
+                            <p className="text-gray-600 text-sm">
+                                Découvrez nos prestations et réservez votre DJ
+                            </p>
+                        </Link>
+
+                        {/* Mes réservations */}
+                        <Link
+                            href="/bookings"
+                            className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition group"
+                        >
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-14 h-14 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-200 transition">
+                                    <span className="text-3xl">📅</span>
+                                </div>
+                                <svg className="w-6 h-6 text-gray-400 group-hover:text-blue-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2">
+                                Mes Réservations
+                            </h3>
+                            <p className="text-gray-600 text-sm">
+                                Consultez et gérez toutes vos réservations
+                            </p>
+                        </Link>
+
+                        {/* Mon profil */}
+                        <Link
+                            href="/profile"
+                            className="bg-white p-6 rounded-lg shadow-sm hover:shadow-md transition group"
+                        >
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-14 h-14 bg-green-100 rounded-lg flex items-center justify-center group-hover:bg-green-200 transition">
+                                    <span className="text-3xl">👤</span>
+                                </div>
+                                <svg className="w-6 h-6 text-gray-400 group-hover:text-green-600 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                </svg>
+                            </div>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2">
+                                Mon Profil
+                            </h3>
+                            <p className="text-gray-600 text-sm">
+                                Modifiez vos informations personnelles
+                            </p>
+                        </Link>
+                    </div>
+
+                    {/* Informations utiles */}
+                    <div className="grid md:grid-cols-2 gap-6">
+                        {/* Comment ça marche */}
+                        <div className="bg-white p-6 rounded-lg shadow-sm">
+                            <h2 className="text-xl font-bold mb-4 flex items-center">
+                                <span className="mr-2">❓</span>
+                                Comment ça marche ?
+                            </h2>
+                            <div className="space-y-4">
+                                <div className="flex">
+                                    <div className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold mr-3">
+                                        1
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-gray-900">Choisissez votre prestation</h3>
+                                        <p className="text-sm text-gray-600">Parcourez nos différentes formules DJ</p>
+                                    </div>
+                                </div>
+                                <div className="flex">
+                                    <div className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold mr-3">
+                                        2
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-gray-900">Remplissez les détails</h3>
+                                        <p className="text-sm text-gray-600">Date, lieu, nombre d'invités, etc.</p>
+                                    </div>
+                                </div>
+                                <div className="flex">
+                                    <div className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold mr-3">
+                                        3
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-gray-900">Effectuez le paiement</h3>
+                                        <p className="text-sm text-gray-600">Paiement sécurisé en ligne</p>
+                                    </div>
+                                </div>
+                                <div className="flex">
+                                    <div className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-bold mr-3">
+                                        4
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-gray-900">Profitez de votre événement !</h3>
+                                        <p className="text-sm text-gray-600">Nous nous occupons de tout</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Support */}
+                        <div className="bg-primary-50 p-6 rounded-lg">
+                            <h2 className="text-xl font-bold mb-4 flex items-center">
+                                <span className="mr-2">💬</span>
+                                Besoin d'aide ?
+                            </h2>
+                            <p className="text-gray-700 mb-4">
+                                Notre équipe est disponible pour répondre à toutes vos questions.
+                            </p>
+                            <div className="space-y-3">
+                                <div className="flex items-center">
+                                    <span className="text-2xl mr-3">📧</span>
+                                    <div>
+                                        <div className="font-semibold">Email</div>
+                                        <a href="mailto:contact@bookin113.com" className="text-primary-600 hover:text-primary-700">
+                                            contact@bookin113.com
+                                        </a>
+                                    </div>
+                                </div>
+                                <div className="flex items-center">
+                                    <span className="text-2xl mr-3">📱</span>
+                                    <div>
+                                        <div className="font-semibold">Téléphone</div>
+                                        <a href="tel:+596696000000" className="text-primary-600 hover:text-primary-700">
+                                            +596 696 XX XX XX
+                                        </a>
+                                    </div>
+                                </div>
+                                <div className="flex items-center">
+                                    <span className="text-2xl mr-3">📍</span>
+                                    <div>
+                                        <div className="font-semibold">Localisation</div>
+                                        <div className="text-gray-700">Fort-de-France, Martinique</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mt-6 pt-6 border-t border-primary-200">
+                                <h3 className="font-semibold mb-2">Horaires de disponibilité</h3>
+                                <div className="text-sm text-gray-700">
+                                    <div>Lundi - Vendredi: 9h - 18h</div>
+                                    <div>Samedi: 10h - 16h</div>
+                                    <div>Dimanche: Fermé</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 25.2: Sauvegarder (Ctrl+S)
+
+ACTION 25.3: Tester le Dashboard
+─────────────────────────────────────
+1. Connectez-vous si nécessaire
+2. Allez sur: http://localhost:8000/dashboard
+
+✓ SUCCÈS: Vous voyez un beau dashboard avec:
+- Message de bienvenue personnalisé
+- 3 actions rapides en cartes
+- Guide d'utilisation
+- Informations de contact
+
+📝 CHECKLIST ÉTAPE 25:
+☐ Dashboard.jsx amélioré
+☐ Actions rapides fonctionnelles
+☐ Design moderne et utile
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 26: PAGE DE PAIEMENT (PAYMENT/CHECKOUT.JSX)                        ║
+║ Temps estimé: 25 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Créons la page de paiement (simulation pour l'instant).
+
+ACTION 26.1: Créer le dossier Payment
+─────────────────────────────────────
+1. Dans resources/js/Pages
+2. New Folder → "Payment"
+
+ACTION 26.2: Créer Checkout.jsx
+─────────────────────────────────────
+1. Dans le dossier Payment
+2. New File → "Checkout.jsx"
+3. Ajoutez:
+
+```jsx
+import { Head, useForm, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { useState } from 'react';
+
+export default function Checkout({ auth, booking, stripeKey }) {
+    const [paymentMethod, setPaymentMethod] = useState('card');
+    const { post, processing } = useForm();
+
+    const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('fr-FR', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        
+        // Pour l'instant, on simule le paiement
+        // Dans la Partie 7, on intégrera Stripe pour de vrai
+        post(route('bookings.payment.process', booking.id));
+    };
+
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title={`Paiement - Réservation #${booking.id}`} />
+
+            <div className="py-12">
+                <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
+                    {/* En-tête */}
+                    <div className="mb-8 text-center">
+                        <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                            Finalisation du paiement
+                        </h1>
+                        <p className="text-gray-600">
+                            Réservation #{booking.id}
+                        </p>
+                    </div>
+
+                    <div className="grid lg:grid-cols-5 gap-8">
+                        {/* Formulaire de paiement */}
+                        <div className="lg:col-span-3">
+                            <div className="bg-white rounded-lg shadow-sm p-6">
+                                <h2 className="text-xl font-bold mb-6">💳 Informations de paiement</h2>
+
+                                <form onSubmit={handleSubmit}>
+                                    {/* Sélection méthode de paiement */}
+                                    <div className="mb-6">
+                                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                                            Méthode de paiement
+                                        </label>
+                                        <div className="space-y-3">
+                                            <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary-500 transition">
+                                                <input
+                                                    type="radio"
+                                                    name="payment_method"
+                                                    value="card"
+                                                    checked={paymentMethod === 'card'}
+                                                    onChange={(e) => setPaymentMethod(e.target.value)}
+                                                    className="mr-3"
+                                                />
+                                                <span className="text-2xl mr-3">💳</span>
+                                                <span className="font-medium">Carte bancaire</span>
+                                            </label>
+
+                                            <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary-500 transition opacity-50">
+                                                <input
+                                                    type="radio"
+                                                    name="payment_method"
+                                                    value="paypal"
+                                                    disabled
+                                                    className="mr-3"
+                                                />
+                                                <span className="text-2xl mr-3">💰</span>
+                                                <span className="font-medium">PayPal</span>
+                                                <span className="ml-auto text-xs text-gray-500">(Bientôt disponible)</span>
+                                            </label>
+
+                                            <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary-500 transition opacity-50">
+                                                <input
+                                                    type="radio"
+                                                    name="payment_method"
+                                                    value="bank"
+                                                    disabled
+                                                    className="mr-3"
+                                                />
+                                                <span className="text-2xl mr-3">🏦</span>
+                                                <span className="font-medium">Virement bancaire</span>
+                                                <span className="ml-auto text-xs text-gray-500">(Bientôt disponible)</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    {/* Simulateur de formulaire CB */}
+                                    {paymentMethod === 'card' && (
+                                        <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+                                            <div className="text-sm text-gray-600 mb-4">
+                                                ⚠️ <strong>Mode Simulation:</strong> Le paiement est simulé pour le moment.
+                                                L'intégration Stripe réelle sera ajoutée dans la Partie 7.
+                                            </div>
+
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                        Numéro de carte
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="4242 4242 4242 4242"
+                                                        className="w-full rounded-md border-gray-300"
+                                                        disabled
+                                                    />
+                                                </div>
+
+                                                <div className="grid grid-cols-2 gap-4">
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                            Date d'expiration
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="MM/AA"
+                                                            className="w-full rounded-md border-gray-300"
+                                                            disabled
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                            CVV
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="123"
+                                                            className="w-full rounded-md border-gray-300"
+                                                            disabled
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Conditions */}
+                                    <div className="mb-6">
+                                        <label className="flex items-start">
+                                            <input
+                                                type="checkbox"
+                                                required
+                                                className="mt-1 mr-3"
+                                            />
+                                            <span className="text-sm text-gray-700">
+                                                J'accepte les{' '}
+                                                <a href="#" className="text-primary-600 hover:text-primary-700">
+                                                    conditions générales de vente
+                                                </a>{' '}
+                                                et la{' '}
+                                                <a href="#" className="text-primary-600 hover:text-primary-700">
+                                                    politique d'annulation
+                                                </a>
+                                            </span>
+                                        </label>
+                                    </div>
+
+                                    {/* Boutons */}
+                                    <div className="flex gap-4">
+                                        <Link
+                                            href={route('bookings.show', booking.id)}
+                                            className="flex-1 text-center px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-semibold"
+                                        >
+                                            Retour
+                                        </Link>
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            {processing ? 'Traitement...' : `Payer ${booking.total_price}€`}
+                                        </button>
+                                    </div>
+
+                                    {/* Sécurité */}
+                                    <div className="mt-6 flex items-center justify-center space-x-2 text-sm text-gray-500">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+                                        </svg>
+                                        <span>Paiement 100% sécurisé</span>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        {/* Récapitulatif */}
+                        <div className="lg:col-span-2">
+                            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-6">
+                                <h2 className="text-xl font-bold mb-6">📋 Récapitulatif</h2>
+
+                                {/* Détails de la réservation */}
+                                <div className="space-y-4 mb-6">
+                                    <div>
+                                        <div className="text-sm text-gray-600">Prestation</div>
+                                        <div className="font-semibold">{booking.service.name}</div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-600">Date</div>
+                                        <div className="font-semibold">{formatDate(booking.event_date)}</div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-600">Horaires</div>
+                                        <div className="font-semibold">
+                                            {booking.start_time} - {booking.end_time}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-600">Lieu</div>
+                                        <div className="font-semibold">{booking.venue_name}</div>
+                                    </div>
+
+                                    <div>
+                                        <div className="text-sm text-gray-600">Type d'événement</div>
+                                        <div className="font-semibold capitalize">{booking.event_type}</div>
+                                    </div>
+                                </div>
+
+                                {/* Prix */}
+                                <div className="border-t pt-6 space-y-3">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-600">Prix de base</span>
+                                        <span className="font-semibold">{booking.service.price}€</span>
+                                    </div>
+
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-600">Frais de service</span>
+                                        <span className="font-semibold text-green-600">Gratuit</span>
+                                    </div>
+
+                                    <div className="flex justify-between text-lg font-bold border-t pt-3">
+                                        <span>Total à payer</span>
+                                        <span className="text-primary-600">{booking.total_price}€</span>
+                                    </div>
+                                </div>
+
+                                {/* Garanties */}
+                                <div className="mt-6 pt-6 border-t space-y-3">
+                                    <div className="flex items-start text-sm">
+                                        <svg className="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                        <span className="text-gray-700">Paiement sécurisé</span>
+                                    </div>
+                                    <div className="flex items-start text-sm">
+                                        <svg className="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                        <span className="text-gray-700">Confirmation immédiate</span>
+                                    </div>
+                                    <div className="flex items-start text-sm">
+                                        <svg className="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                        <span className="text-gray-700">Annulation possible (selon conditions)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 26.3: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 26:
+☐ Payment/Checkout.jsx créé
+☐ Page de paiement avec récapitulatif
+☐ Mode simulation indiqué
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 27: PAGE DE SUCCÈS PAIEMENT (PAYMENT/SUCCESS.JSX)                  ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 27.1: Créer Success.jsx
+─────────────────────────────────────
+1. Dans le dossier Payment
+2. New File → "Success.jsx"
+3. Ajoutez:
+
+```jsx
+import { Head, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+
+export default function PaymentSuccess({ auth, booking }) {
+    const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('fr-FR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        });
+    };
+
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title="Paiement Réussi" />
+
+            <div className="py-12">
+                <div className="max-w-3xl mx-auto sm:px-6 lg:px-8">
+                    {/* Animation de succès */}
+                    <div className="text-center mb-8">
+                        <div className="inline-flex items-center justify-center w-24 h-24 bg-green-100 rounded-full mb-6 animate-bounce-slow">
+                            <span className="text-6xl">✅</span>
+                        </div>
+                        <h1 className="text-4xl font-bold text-gray-900 mb-3">
+                            Paiement Confirmé !
+                        </h1>
+                        <p className="text-xl text-gray-600">
+                            Votre réservation a été validée avec succès
+                        </p>
+                    </div>
+
+                    {/* Détails de la confirmation */}
+                    <div className="bg-white rounded-lg shadow-sm p-8 mb-6">
+                        <div className="border-l-4 border-green-500 pl-6 mb-8">
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                                Merci pour votre réservation !
+                            </h2>
+                            <p className="text-gray-600">
+                                Un email de confirmation a été envoyé à <strong>{auth.user.email}</strong>
+                            </p>
+                        </div>
+
+                        {/* Récapitulatif */}
+                        <div className="space-y-4">
+                            <div className="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <div className="text-sm text-gray-600 mb-1">Numéro de réservation</div>
+                                    <div className="font-bold text-lg text-primary-600">#{booking.id}</div>
+                                </div>
+                                <div>
+                                    <div className="text-sm text-gray-600 mb-1">Montant payé</div>
+                                    <div className="font-bold text-lg text-green-600">{booking.total_price}€</div>
+                                </div>
+                            </div>
+
+                            <div className="border-t pt-4">
+                                <div className="text-sm text-gray-600 mb-1">Prestation réservée</div>
+                                <div className="font-semibold text-lg">{booking.service.name}</div>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <div className="text-sm text-gray-600 mb-1">Date de l'événement</div>
+                                    <div className="font-semibold">{formatDate(booking.event_date)}</div>
+                                </div>
+                                <div>
+                                    <div className="text-sm text-gray-600 mb-1">Horaires</div>
+                                    <div className="font-semibold">{booking.start_time} - {booking.end_time}</div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div className="text-sm text-gray-600 mb-1">Lieu</div>
+                                <div className="font-semibold">{booking.venue_name}</div>
+                                <div className="text-sm text-gray-500">{booking.venue_address}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Prochaines étapes */}
+                    <div className="bg-primary-50 rounded-lg p-6 mb-6">
+                        <h3 className="text-lg font-bold mb-4">📝 Prochaines étapes</h3>
+                        <div className="space-y-3">
+                            <div className="flex items-start">
+                                <div className="flex-shrink-0 w-6 h-6 bg-primary-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-3 mt-1">
+                                    1
+                                </div>
+                                <div>
+                                    <div className="font-semibold">Vérifiez votre email</div>
+                                    <div className="text-sm text-gray-700">Vous recevrez tous les détails de votre réservation</div>
+                                </div>
+                            </div>
+                            <div className="flex items-start">
+                                <div className="flex-shrink-0 w-6 h-6 bg-primary-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-3 mt-1">
+                                    2
+                                </div>
+                                <div>
+                                    <div className="font-semibold">Envoyez votre playlist</div>
+                                    <div className="text-sm text-gray-700">Partagez vos titres préférés avec le DJ</div>
+                                </div>
+                            </div>
+                            <div className="flex items-start">
+                                <div className="flex-shrink-0 w-6 h-6 bg-primary-600 text-white rounded-full flex items-center justify-center text-sm font-bold mr-3 mt-1">
+                                    3
+                                </div>
+                                <div>
+                                    <div className="font-semibold">Profitez de votre événement</div>
+                                    <div className="text-sm text-gray-700">Nous nous occupons de l'ambiance musicale !</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-col sm:flex-row gap-4">
+                        <Link
+                            href={route('bookings.show', booking.id)}
+                            className="flex-1 text-center px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition font-semibold"
+                        >
+                            Voir les détails de ma réservation
+                        </Link>
+                        <Link
+                            href="/dashboard"
+                            className="flex-1 text-center px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-semibold"
+                        >
+                            Retour au dashboard
+                        </Link>
+                    </div>
+
+                    {/* Contact */}
+                    <div className="mt-8 text-center text-sm text-gray-600">
+                        <p>
+                            Besoin d'aide ? Contactez-nous à{' '}
+                            <a href="mailto:contact@bookin113.com" className="text-primary-600 hover:text-primary-700">
+                                contact@bookin113.com
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 27.2: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 27:
+☐ Payment/Success.jsx créé
+☐ Page de succès attractive
+☐ Prochaines étapes affichées
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 28: PAGE D'ANNULATION PAIEMENT (PAYMENT/CANCEL.JSX)                ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+ACTION 28.1: Créer Cancel.jsx
+─────────────────────────────────────
+1. Dans le dossier Payment
+2. New File → "Cancel.jsx"
+3. Ajoutez:
+
+```jsx
+import { Head, Link } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+
+export default function PaymentCancel({ auth, booking }) {
+    return (
+        <AuthenticatedLayout user={auth.user}>
+            <Head title="Paiement Annulé" />
+
+            <div className="py-12">
+                <div className="max-w-2xl mx-auto sm:px-6 lg:px-8">
+                    {/* Icône */}
+                    <div className="text-center mb-8">
+                        <div className="inline-flex items-center justify-center w-24 h-24 bg-yellow-100 rounded-full mb-6">
+                            <span className="text-6xl">⚠️</span>
+                        </div>
+                        <h1 className="text-4xl font-bold text-gray-900 mb-3">
+                            Paiement Annulé
+                        </h1>
+                        <p className="text-xl text-gray-600">
+                            Votre paiement n'a pas été effectué
+                        </p>
+                    </div>
+
+                    {/* Message */}
+                    <div className="bg-white rounded-lg shadow-sm p-8 mb-6">
+                        <div className="border-l-4 border-yellow-500 pl-6 mb-6">
+                            <p className="text-gray-700">
+                                Vous avez annulé le processus de paiement. Votre réservation #{booking.id} 
+                                est toujours en attente de paiement.
+                            </p>
+                        </div>
+
+                        <div className="bg-gray-50 rounded-lg p-4">
+                            <h3 className="font-semibold mb-2">Que s'est-il passé ?</h3>
+                            <ul className="text-sm text-gray-700 space-y-1 list-disc list-inside">
+                                <li>Le paiement a été annulé avant sa finalisation</li>
+                                <li>Aucun montant n'a été débité de votre compte</li>
+                                <li>Votre réservation reste active mais non confirmée</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-col gap-4">
+                        <Link
+                            href={route('bookings.payment', booking.id)}
+                            className="text-center px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-semibold"
+                        >
+                            Réessayer le paiement
+                        </Link>
+                        <Link
+                            href={route('bookings.show', booking.id)}
+                            className="text-center px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-semibold"
+                        >
+                            Voir ma réservation
+                        </Link>
+                        <Link
+                            href="/dashboard"
+                            className="text-center px-6 py-3 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition font-semibold"
+                        >
+                            Retour au dashboard
+                        </Link>
+                    </div>
+
+                    {/* Note */}
+                    <div className="mt-8 bg-blue-50 rounded-lg p-4">
+                        <div className="flex">
+                            <span className="text-2xl mr-3">💡</span>
+                            <div>
+                                <h4 className="font-semibold text-blue-900 mb-1">Besoin d'aide ?</h4>
+                                <p className="text-sm text-blue-800">
+                                    Si vous rencontrez des difficultés pour effectuer le paiement, 
+                                    n'hésitez pas à nous contacter à{' '}
+                                    <a href="mailto:contact@bookin113.com" className="underline">
+                                        contact@bookin113.com
+                                    </a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    );
+}
+```
+
+ACTION 28.2: Sauvegarder (Ctrl+S)
+
+📝 CHECKLIST ÉTAPE 28:
+☐ Payment/Cancel.jsx créé
+☐ Page d'annulation claire
+☐ Actions de retry disponibles
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 29: TESTER LE FLUX COMPLET                                         ║
+║ Temps estimé: 15 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Testons tout le parcours utilisateur du début à la fin !
+
+ACTION 29.1: Test du flux complet
+─────────────────────────────────────
+1. Assurez-vous que les serveurs tournent:
+   - Terminal 1: npm run dev
+   - Terminal 2: php artisan serve
+
+2. Ouvrez: http://localhost:8000
+
+3. PARCOURS COMPLET:
+
+   Étape A - Page d'accueil
+   ✓ Voir les 3 services en aperçu
+   ✓ Cliquer sur "Découvrir nos prestations"
+
+   Étape B - Liste des services
+   ✓ Voir tous les services
+   ✓ Cliquer sur "En savoir plus" sur un service
+
+   Étape C - Détail du service
+   ✓ Voir toutes les informations
+   ✓ Si pas connecté: "Réserver" → redirige vers login
+   ✓ Se connecter ou s'inscrire
+
+   Étape D - Formulaire de réservation
+   ✓ Remplir tous les champs
+   ✓ Voir le récapitulatif
+   ✓ Cliquer "Continuer vers le paiement"
+
+   Étape E - Page de paiement
+   ✓ Voir le récapitulatif
+   ✓ Cocher les conditions
+   ✓ Cliquer "Payer"
+
+   Étape F - Page de succès
+   ✓ Voir la confirmation
+   ✓ Voir le numéro de réservation
+   ✓ Cliquer "Voir les détails"
+
+   Étape G - Détail de la réservation
+   ✓ Voir tous les détails
+   ✓ Statut "Confirmée"
+   ✓ Paiement "Complété"
+   ✓ Compte à rebours visible
+
+   Étape H - Liste des réservations
+   ✓ Cliquer "Mes Réservations" dans le menu
+   ✓ Voir toutes les réservations
+   ✓ Badge vert "Confirmée"
+
+   Étape I - Dashboard
+   ✓ Cliquer "Dashboard"
+   ✓ Voir le message de bienvenue
+   ✓ Actions rapides fonctionnelles
+
+ACTION 29.2: Vérifier dans la base de données
+─────────────────────────────────────
+1. http://localhost/phpmyadmin
+2. Base book_in_113
+3. Vérifier:
+   - Table bookings: nouvelle réservation avec status="confirmed"
+   - Table payments: nouveau paiement avec status="completed"
+
+ACTION 29.3: Vérifier dans Filament Admin
+─────────────────────────────────────
+1. http://localhost:8000/admin
+2. Connexion admin (admin@bookin113.com)
+3. Bookings: voir la nouvelle réservation
+4. Payments: voir le paiement
+
+✓ TOUT FONCTIONNE !
+
+📝 CHECKLIST ÉTAPE 29:
+☐ Flux complet testé de A à Z
+☐ Réservation créée
+☐ Paiement simulé fonctionnel
+☐ Toutes les pages accessibles
+☐ Navigation fluide
+
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║ ÉTAPE 30: AJOUT DES ROUTES MANQUANTES                                    ║
+║ Temps estimé: 10 minutes                                                 ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+Vérifions que toutes les routes sont bien définies.
+
+ACTION 30.1: Vérifier les routes
+─────────────────────────────────────
+Dans le terminal:
+```
+php artisan route:list
+```
+
+Vérifiez que vous avez:
+- bookings.payment.success
+- bookings.payment.cancel
+
+Si elles manquent, elles sont déjà dans routes/web.php (étape 14).
+
+ACTION 30.2: Vider le cache des routes
+─────────────────────────────────────
+```
+php artisan route:clear
+php artisan optimize:clear
+```
+
+ACTION 30.3: Test final
+─────────────────────────────────────
+Relancez le flux complet pour être sûr que tout fonctionne.
+
+📝 CHECKLIST ÉTAPE 30:
+☐ Routes vérifiées
+☐ Cache vidé
+☐ Test final OK
+
+
+================================================================================
+✅ CHECKPOINT 4 - INTERFACE UTILISATEUR COMPLÈTE
+================================================================================
+
+🎉 FÉLICITATIONS ! Vous avez terminé la PARTIE 6 !
+
+CE QUE VOUS AVEZ ACCOMPLI:
+✓ Page détail réservation avec compte à rebours
+✓ Dashboard utilisateur amélioré
+✓ Page de paiement (simulation)
+✓ Page de succès de paiement
+✓ Page d'annulation de paiement
+✓ Flux complet testé et fonctionnel
+
+RÉCAPITULATIF GLOBAL (Parties 1-6):
+✅ Projet Laravel + React + Breeze + Filament
+✅ Base de données complète
+✅ Backend avec contrôleurs et routes
+✅ Interface admin Filament
+✅ Frontend complet (12 pages React)
+✅ Système de paiement simulé
+
+PROGRESSION: 30/37 étapes (81%)
+
+PROCHAINE PARTIE:
+PARTIE 7: Intégration Stripe réelle + Emails automatiques
+
+Temps passé: ~10-12 heures
+Temps restant: ~15-20 heures
+
+
+⏸️ PAUSE RECOMMANDÉE
+
+Testez bien tout le système avant de continuer !
+Créez plusieurs réservations de test.
+
+
+================================================================================
+📊 PAGES REACT CRÉÉES
+================================================================================
+
+Pages publiques (GuestLayout):
+✓ Welcome.jsx - Page d'accueil
+✓ Services/Index.jsx - Liste des services
+✓ Services/Show.jsx - Détail d'un service
+
+Pages authentifiées (AuthenticatedLayout):
+✓ Dashboard.jsx - Tableau de bord
+✓ Booking/Create.jsx - Formulaire de réservation
+✓ Booking/Index.jsx - Liste des réservations
+✓ Booking/Show.jsx - Détail d'une réservation
+✓ Payment/Checkout.jsx - Page de paiement
+✓ Payment/Success.jsx - Confirmation paiement
+✓ Payment/Cancel.jsx - Annulation paiement
+
+Total: 10 pages React créées !
+
+
+================================================================================
+🎯 PROCHAINES ÉTAPES (PARTIE 7)
+================================================================================
+
+Étape 31: Installation et configuration de Stripe
+Étape 32: Intégration Stripe dans le PaymentController
+Étape 33: Gestion des webhooks Stripe
+Étape 34: Configuration des emails (SMTP)
+Étape 35: Création des templates d'emails
+Étape 36: Envoi automatique des emails
+Étape 37: Tests finaux
+
+
+================================================================================
+FIN DE LA PARTIE 6
+================================================================================
+
+La suite: GUIDE_PARTIE_7.txt (Stripe + Emails) !
+
+Excellent travail jusqu'ici ! 🚀
